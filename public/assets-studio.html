@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYPEKART — Real-Time Procedural Asset Studio</title>
+  <style>
+    :root {
+      --paper-bg: #F4EFE2;
+      --paper-card: #FFFDF7;
+      --paper-tint: #EAE2CF;
+      --ink: #17161B;
+      --ink-soft: #44414D;
+      --ink-muted: #747080;
+      --vermilion: #DF3B2E;
+      --cobalt: #1E5DD8;
+      --marigold: #F2B705;
+      --emerald: #1B9A67;
+      --plum: #7532B8;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 28px 20px 64px;
+      background: var(--paper-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+    }
+
+    .studio-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Editorial Top Header */
+    .studio-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 20px 24px;
+      background: var(--paper-card);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .header-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: right;
+    }
+
+    .header-meta h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .header-meta p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      font-family: var(--font-mono);
+    }
+
+    /* Section Panels */
+    .panel {
+      background: var(--paper-card);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--paper-tint);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .panel-head span {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Interactive Split Showcase: Live Track + Kart Garage */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .canvas-frame {
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #4B97E8;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      background: var(--paper-tint);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 110ms ease, transform 90ms ease;
+    }
+
+    .chip-btn:hover {
+      background: #DFD5BE;
+    }
+
+    .chip-btn.active {
+      background: var(--ink);
+      color: var(--paper-card);
+    }
+
+    .chip-btn:active {
+      transform: translateY(1px);
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1.5px solid var(--ink);
+      display: inline-block;
+    }
+
+    .track-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Logo Variants Grid */
+    .logo-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 0.7fr 1fr;
+      gap: 16px;
+    }
+
+    .logo-tile {
+      background: var(--paper-tint);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 144px;
+    }
+
+    .logo-tile small {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-soft);
+    }
+
+    /* Palette Swatches */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 12px;
+    }
+
+    .swatch-card {
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--paper-card);
+    }
+
+    .swatch-color {
+      height: 52px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .swatch-info {
+      padding: 8px 10px;
+      font-size: 0.78rem;
+    }
+
+    .swatch-info strong {
+      display: block;
+    }
+
+    .swatch-info code {
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
+    }
+
+    /* Vector Icon & Power-Up Grids */
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 12px;
+    }
+
+    .asset-card {
+      background: var(--paper-bg);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .asset-card.is-curse {
+      background: #F4ECFB;
+      border-color: var(--plum);
+    }
+
+    .asset-card strong {
+      font-size: 0.82rem;
+    }
+
+    .asset-card span {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    @media (max-width: 860px) {
+      .stage-grid,
+      .logo-grid {
+        grid-template-columns: 1fr;
+      }
+      .header-meta {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-wrap">
+    <!-- Top Brand Header -->
+    <header class="studio-header">
+      <div id="headerCompactLogo"></div>
+      <div class="header-meta">
+        <h1>Real-Time Procedural Asset Studio</h1>
+        <p>0 KB images • 0 KB audio files • 0 DB storage • 100% Canvas &amp; SVG code</p>
+      </div>
+    </header>
+
+    <!-- 1. Interactive Third-Person Racetrack & Kart Customizer -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Third-Person Track &amp; Live Kart Customizer</h2>
+        <span>5 Chassis × 6 Paints × 6 Hats × 8 Chaos States</span>
+      </div>
+
+      <div class="stage-grid">
+        <div>
+          <div class="canvas-frame">
+            <canvas id="liveTrackCanvas" width="640" height="360"></canvas>
+          </div>
+          <div class="track-toolbar">
+            <button id="toggleOverdriveBtn" class="chip-btn" type="button">Toggle Rainbow Overdrive</button>
+            <button id="randomizeKartBtn" class="chip-btn" type="button"></button>
+          </div>
+        </div>
+
+        <div class="controls-stack">
+          <div class="control-group">
+            <label>Kart Chassis</label>
+            <div id="chassisControls" class="pill-row"></div>
+          </div>
+
+          <div class="control-group">
+            <label>Comic Paint Finish</label>
+            <div id="paintControls" class="pill-row"></div>
+          </div>
+
+          <div class="control-group">
+            <label>Driver Helmet / Hat</label>
+            <div id="hatControls" class="pill-row"></div>
+          </div>
+
+          <div class="control-group">
+            <label>Live Chaos / Power-Up Visual State</label>
+            <div id="statusControls" class="pill-row"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Brand Vector Logos -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Brand Vector Marks</h2>
+        <span>logoVectors.js — Pure SVG</span>
+      </div>
+      <div class="logo-grid">
+        <div class="logo-tile">
+          <div id="logoFullSlot"></div>
+          <small>Full Grand Prix Wordmark</small>
+        </div>
+        <div class="logo-tile">
+          <div id="logoEmblemSlot"></div>
+          <small>Keycap Emblem (100×100)</small>
+        </div>
+        <div class="logo-tile">
+          <div id="logoCompactSlot"></div>
+          <small>Header Lockup</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Power-Ups, Cursed Mimic Traps & Track Gates -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Sabotage Power-Ups, Cursed Traps &amp; Mystery Boxes</h2>
+        <span>iconVectors.js — Unified 48×48 Comic Ink Set</span>
+      </div>
+      <div id="powerupGrid" class="asset-grid"></div>
+    </section>
+
+    <!-- 4. Custom Vector UI Icons (Zero Hardcoded Emojis) -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Custom Vector UI Icons (Zero Hardcoded Emojis)</h2>
+        <span>Replaces all Unicode emojis across Lobby, HUD &amp; Podium</span>
+      </div>
+      <div id="uiIconGrid" class="asset-grid"></div>
+    </section>
+
+    <!-- 5. Curated Grand Prix Comic Palette -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Sunlit Grand Prix Color System</h2>
+        <span>palette.js — Warm Newsprint &amp; Cel-Shaded Paint Ramp</span>
+      </div>
+      <div id="paletteGrid" class="palette-grid"></div>
+    </section>
+  </div>
+
+  <!-- Load Real-Time Procedural Asset Modules -->
+  <script src="/js/assets/palette.js"></script>
+  <script src="/js/assets/logoVectors.js"></script>
+  <script src="/js/assets/iconVectors.js"></script>
+  <script src="/js/assets/kartRenderer.js"></script>
+  <script src="/js/assets/trackProps.js"></script>
+  <script>
+    (function () {
+      const { UI_TOKENS, KART_PAINTS } = window.TypeKartPalette;
+      const { getFullLogoSvg, getEmblemSvg, getCompactLogoSvg } = window.TypeKartLogos;
+      const { getIconSvg } = window.TypeKartIcons;
+      const { CHASSIS_LIST, HAT_LIST, drawKart } = window.TypeKartRenderer;
+      const { drawTrackScene } = window.TypeKartTrack;
+
+      // Render SVG Logos
+      document.getElementById("headerCompactLogo").innerHTML = getCompactLogoSvg(40);
+      document.getElementById("logoFullSlot").innerHTML = getFullLogoSvg(320);
+      document.getElementById("logoEmblemSlot").innerHTML = getEmblemSvg(76);
+      document.getElementById("logoCompactSlot").innerHTML = getCompactLogoSvg(42);
+
+      // Randomize button with custom vector die icon (zero emoji!)
+      const randomBtn = document.getElementById("randomizeKartBtn");
+      randomBtn.innerHTML = `${getIconSvg("dice", 18)} <span>Randomize Kart</span>`;
+
+      // Power-ups & Traps showcase
+      const POWERUP_META = [
+        { id: "blue_shell", label: "Blue Shell", sub: "Hits 1st place", curse: false },
+        { id: "ink_blooper", label: "Ink Blooper", sub: "Windshield splat", curse: false },
+        { id: "lightning_shrink", label: "Lightning Shrink", sub: "Zaps rivals ahead", curse: false },
+        { id: "turbo_boost", label: "Turbo Boost", sub: "Lucky bait reward", curse: false },
+        { id: "mystery_box", label: "Mystery Box", sub: "Hard grab word", curse: false },
+        { id: "mimic_box", label: "Cursed Mimic Box", sub: "Easy bait (¿ tell)", curse: true },
+        { id: "curse_bomb", label: "Hot Potato Bomb", sub: "Self-trap: pass it", curse: true },
+        { id: "curse_reverse", label: "Reverse Curse", sub: "Self-trap: wobble", curse: true },
+        { id: "curse_flat_tire", label: "Flat Tire", sub: "Self-trap: type PATCH", curse: true }
+      ];
+
+      document.getElementById("powerupGrid").innerHTML = POWERUP_META.map((item) => `
+        <div class="asset-card ${item.curse ? "is-curse" : ""}">
+          ${getIconSvg(item.id, 52)}
+          <strong>${item.label}</strong>
+          <span>${item.sub}</span>
+        </div>
+      `).join("");
+
+      // Custom UI Icons showcase
+      const UI_ICON_META = [
+        { id: "keyboard", label: "Desktop Keyboard" },
+        { id: "mobile", label: "Mobile Thumb Mode" },
+        { id: "crown", label: "Grand Prix Winner" },
+        { id: "trophy", label: "Podium Cup" },
+        { id: "trap_victim", label: "Top Trap Victim" },
+        { id: "dice", label: "Randomizer" },
+        { id: "sound_on", label: "Audio On" },
+        { id: "sound_off", label: "Audio Muted" },
+        { id: "flag_checkered", label: "Start / Finish" },
+        { id: "shield", label: "Leader Shield" },
+        { id: "qr_scan", label: "Room QR Scan" },
+        { id: "shredder", label: "RAM Self-Destruct" },
+        { id: "chevron_left", label: "Arrow Left" },
+        { id: "chevron_right", label: "Arrow Right" }
+      ];
+
+      document.getElementById("uiIconGrid").innerHTML = UI_ICON_META.map((item) => `
+        <div class="asset-card">
+          ${getIconSvg(item.id, 40)}
+          <strong>${item.label}</strong>
+          <span>${item.id}</span>
+        </div>
+      `).join("");
+
+      // Palette Swatches
+      const SWATCHES = [
+        { name: "Newsprint Cream", hex: UI_TOKENS.paperBg },
+        { name: "Ivory Panel", hex: UI_TOKENS.paperCard },
+        { name: "India Ink", hex: UI_TOKENS.ink },
+        { name: "Scuderia Red", hex: UI_TOKENS.vermilion },
+        { name: "Riviera Cobalt", hex: UI_TOKENS.cobalt },
+        { name: "Trophy Marigold", hex: UI_TOKENS.marigold },
+        { name: "Paddock Emerald", hex: UI_TOKENS.emerald },
+        { name: "Mimic Plum", hex: UI_TOKENS.plum }
+      ];
+
+      document.getElementById("paletteGrid").innerHTML = SWATCHES.map((s) => `
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:${s.hex}"></div>
+          <div class="swatch-info">
+            <strong>${s.name}</strong>
+            <code>${s.hex}</code>
+          </div>
+        </div>
+      `).join("");
+
+      // Interactive Kart & Track State
+      const kartConfig = { chassis: "street", paint: "vermilion", hat: "crown" };
+      let kartStatus = "normal";
+      let overdrive = false;
+
+      const STATUS_LIST = [
+        { id: "normal", name: "Cruise" },
+        { id: "boost", name: "Turbo Boost" },
+        { id: "shield", name: "Shield" },
+        { id: "spinout", name: "Spinout" },
+        { id: "shrunk", name: "Shrunk" },
+        { id: "bomb", name: "Hot Bomb" },
+        { id: "flat_tire", name: "Flat Tire" },
+        { id: "reverse", name: "Reverse" }
+      ];
+
+      function renderControls() {
+        document.getElementById("chassisControls").innerHTML = CHASSIS_LIST.map((c) => `
+          <button class="chip-btn ${kartConfig.chassis === c.id ? "active" : ""}" data-chassis="${c.id}" type="button">${c.name}</button>
+        `).join("");
+
+        document.getElementById("paintControls").innerHTML = KART_PAINTS.map((p) => `
+          <button class="chip-btn ${kartConfig.paint === p.id ? "active" : ""}" data-paint="${p.id}" type="button">
+            <i class="swatch-dot" style="background:${p.primary}"></i>${p.name}
+          </button>
+        `).join("");
+
+        document.getElementById("hatControls").innerHTML = HAT_LIST.map((h) => `
+          <button class="chip-btn ${kartConfig.hat === h.id ? "active" : ""}" data-hat="${h.id}" type="button">${h.name}</button>
+        `).join("");
+
+        document.getElementById("statusControls").innerHTML = STATUS_LIST.map((s) => `
+          <button class="chip-btn ${kartStatus === s.id ? "active" : ""}" data-status="${s.id}" type="button">${s.name}</button>
+        `).join("");
+      }
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-chassis], button[data-paint], button[data-hat], button[data-status]");
+        if (!btn) return;
+        if (btn.dataset.chassis) kartConfig.chassis = btn.dataset.chassis;
+        if (btn.dataset.paint) kartConfig.paint = btn.dataset.paint;
+        if (btn.dataset.hat) kartConfig.hat = btn.dataset.hat;
+        if (btn.dataset.status) kartStatus = btn.dataset.status;
+        renderControls();
+      });
+
+      document.getElementById("toggleOverdriveBtn").addEventListener("click", (e) => {
+        overdrive = !overdrive;
+        e.currentTarget.classList.toggle("active", overdrive);
+      });
+
+      randomBtn.addEventListener("click", () => {
+        kartConfig.chassis = CHASSIS_LIST[Math.floor(Math.random() * CHASSIS_LIST.length)].id;
+        kartConfig.paint = KART_PAINTS[Math.floor(Math.random() * KART_PAINTS.length)].id;
+        kartConfig.hat = HAT_LIST[Math.floor(Math.random() * HAT_LIST.length)].id;
+        renderControls();
+      });
+
+      renderControls();
+
+      // Live Animated 60fps Third-Person Track Preview
+      const canvas = document.getElementById("liveTrackCanvas");
+      const ctx = canvas.getContext("2d");
+      let distance = 0;
+
+      function animateTrack(ts) {
+        const timeSec = ts / 1000;
+        distance += overdrive ? 0.14 : 0.085;
+        const curve = Math.sin(timeSec * 0.65) * 0.7;
+
+        // Two sample floating item boxes cycling down the road
+        const box1Progress = (timeSec * 0.28) % 1;
+        const box2Progress = (timeSec * 0.28 + 0.5) % 1;
+
+        drawTrackScene(ctx, canvas.width, canvas.height, {
+          distance,
+          curve,
+          overdrive,
+          timeSec,
+          itemBoxes: [
+            { lane: -0.78, progress: box1Progress, word: "OVERCLOCK", isMimic: false },
+            { lane: 0.78, progress: box2Progress, word: "FREE", isMimic: true }
+          ]
+        });
+
+        // Draw a rival kart slightly ahead on the right lane
+        const rivalScale = 0.54;
+        const rivalX = canvas.width * 0.5 + curve * 44 + 78;
+        const rivalY = canvas.height * 0.62;
+        drawKart(
+          ctx,
+          rivalX,
+          rivalY,
+          rivalScale,
+          { chassis: "cart", paint: "cobalt", hat: "cone" },
+          { steer: curve * 0.7, speedRatio: 0.7, status: "normal", timeSec, name: "FastCarl" }
+        );
+
+        // Draw the user's customized kart in third-person foreground!
+        drawKart(
+          ctx,
+          canvas.width * 0.5,
+          canvas.height * 0.87,
+          1.12,
+          kartConfig,
+          { steer: curve * 0.8, speedRatio: overdrive ? 1.15 : 0.78, status: kartStatus, timeSec }
+        );
+
+        requestAnimationFrame(animateTrack);
+      }
+
+      requestAnimationFrame(animateTrack);
+    })();
+  </script>
+</body>
+</html>

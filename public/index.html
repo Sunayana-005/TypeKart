@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TYPEKART — 60-Second 3D Kart Racing Typing Chaos</title>
+  <!-- 100% offline local Three.js ES module importmap (zero external CDN) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Procedural Canvas overlay for box shatter sparks & podium confetti -->
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <!-- Self-destruct shred wipe overlay before redirecting to Home -->
+  <div id="shredOverlay" class="shred-overlay hidden">
+    <div class="shred-card">
+      <div id="shredIconSlot" class="shred-icon"></div>
+      <div class="shred-title">RACE LOGS SHREDDED</div>
+      <div class="shred-sub">Zero bytes remain in server RAM. Returning to garage...</div>
+    </div>
+  </div>
+
+  <!-- Hidden cross-device input (PC + Android Gboard + iOS Safari) -->
+  <input
+    id="typingInput"
+    type="text"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    inputmode="text"
+    aria-label="Type floating sentence words to race, or press Space to swerve past bait words"
+  />
+
+  <div id="appShell" class="app-shell">
+    <!-- ==================== VIEW 1: SKRIBBL-STYLE HOME & 3D GARAGE ==================== -->
+    <main id="view-home" class="view">
+      <div class="home-stack">
+        <div id="homeLogoSlot" class="home-logo"></div>
+
+        <section class="comic-card garage-card">
+          <div id="homeAlert" class="home-alert hidden"></div>
+
+          <div class="garage-top-row">
+            <div class="name-field">
+              <label for="nicknameInput">Racer Name</label>
+              <input id="nicknameInput" type="text" maxlength="16" placeholder="Enter your name" />
+            </div>
+            <div id="deviceBadge" class="device-pill"></div>
+          </div>
+
+          <!-- Skribbl-style Live Hybrid 3D / 2D Kart & Driver Customizer -->
+          <div class="customizer-panel">
+            <div class="customizer-head">
+              <span>Customize Your Kart</span>
+              <div class="customizer-head-actions">
+                <button id="homeRenderToggleBtn" class="btn btn-chip" type="button" title="Switch between 3D WebGL and 2D fallback">3D WebGL</button>
+                <button id="randomizeKartBtn" class="btn btn-chip" type="button" title="Randomize Kart"></button>
+              </div>
+            </div>
+
+            <div class="customizer-body">
+              <div class="kart-preview-box">
+                <div id="homeKart3dMount" class="kart-3d-mount"></div>
+                <canvas id="homeKartCanvas" class="hidden" width="240" height="180"></canvas>
+              </div>
+
+              <div class="selector-rows">
+                <div class="selector-row">
+                  <span class="selector-label">Chassis</span>
+                  <div class="selector-stepper">
+                    <button class="step-btn" data-part="chassis" data-dir="-1" type="button" aria-label="Previous chassis"></button>
+                    <strong id="chassisNameLabel">Oobi Kart</strong>
+                    <button class="step-btn" data-part="chassis" data-dir="1" type="button" aria-label="Next chassis"></button>
+                  </div>
+                </div>
+
+                <div class="selector-row">
+                  <span class="selector-label">Paint</span>
+                  <div class="selector-stepper">
+                    <button class="step-btn" data-part="paint" data-dir="-1" type="button" aria-label="Previous paint"></button>
+                    <strong id="paintNameLabel">Scuderia Red</strong>
+                    <button class="step-btn" data-part="paint" data-dir="1" type="button" aria-label="Next paint"></button>
+                  </div>
+                </div>
+
+                <div class="selector-row">
+                  <span class="selector-label">Hat</span>
+                  <div class="selector-stepper">
+                    <button class="step-btn" data-part="hat" data-dir="-1" type="button" aria-label="Previous hat"></button>
+                    <strong id="hatNameLabel">GP Visor</strong>
+                    <button class="step-btn" data-part="hat" data-dir="1" type="button" aria-label="Next hat"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Skribbl-style Actions -->
+          <div class="home-actions">
+            <button id="quickPlayBtn" class="btn btn-play btn-lg" type="button"></button>
+            <button id="createRoomBtn" class="btn btn-create btn-lg" type="button"></button>
+          </div>
+
+          <form id="joinCodeForm" class="join-code-row">
+            <input
+              id="joinCodeInput"
+              type="text"
+              maxlength="4"
+              placeholder="Room code (e.g. K9P4)"
+              autocomplete="off"
+              autocapitalize="characters"
+            />
+            <button class="btn btn-outline" type="submit">Join Room</button>
+          </form>
+        </section>
+
+        <!-- Compact 3-Card Comic Rules Strip (Zero Emojis) -->
+        <section class="rules-strip">
+          <div class="rule-card">
+            <div id="ruleIcon1" class="rule-icon"></div>
+            <div>
+              <strong>Type to Accelerate</strong>
+              <p>Sustain rolling 3-second speed to keep your Flow Multiplier at 2.0x.</p>
+            </div>
+          </div>
+          <div class="rule-card">
+            <div id="ruleIcon2" class="rule-icon"></div>
+            <div>
+              <strong>Inline Power-Up Words</strong>
+              <p>Big [?] words pop into your sentence on a tight fuse—claim them to hit 1st place.</p>
+            </div>
+          </div>
+          <div class="rule-card rule-card-trap">
+            <div id="ruleIcon3" class="rule-icon"></div>
+            <div>
+              <strong>Dodge Easy Bait</strong>
+              <p>Short [¿] words hide Cursed Traps—tap Space before typing to swerve past them.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 2: LOBBY ==================== -->
+    <main id="view-lobby" class="view hidden">
+      <section class="comic-card lobby-card">
+        <header class="lobby-header">
+          <div class="lobby-brand-col">
+            <div id="lobbyLogoSlot"></div>
+            <div class="lobby-title-row">
+              <span id="lobbyModeLabel" class="tag tag-cobalt">Private Grand Prix</span>
+              <h2 class="lobby-code">Room <span id="lobbyRoomCode">----</span></h2>
+            </div>
+          </div>
+          <div class="lobby-clock-box">
+            <span class="clock-label">Auto-starts in</span>
+            <strong id="lobbyCountdown" class="clock-value">15s</strong>
+          </div>
+        </header>
+
+        <div class="lobby-grid">
+          <div class="lobby-qr-col">
+            <div id="qrCodeContainer" class="qr-box" aria-label="Room QR Code"></div>
+            <p class="qr-caption">Scan on any phone over Wi-Fi to join instantly.</p>
+            <div class="copy-row">
+              <input id="shareUrlInput" type="text" readonly />
+              <button id="copyLinkBtn" class="btn btn-create" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div class="lobby-racers-col">
+            <div class="col-heading">Starting Grid (<span id="lobbyPlayerCount">1</span>/6)</div>
+            <ul id="lobbyPlayerList" class="racer-grid-list"></ul>
+            <p class="lobby-note">
+              Testing solo? Two rival karts automatically join when the race begins.
+            </p>
+            <div class="lobby-actions">
+              <button id="startNowBtn" class="btn btn-play hidden" type="button">Start Race Now</button>
+              <button id="leaveLobbyBtn" class="btn btn-outline" type="button">Back to Garage</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== VIEW 3: FULL-SCREEN 3D / 2D LIVE KART RACE ==================== -->
+    <main id="view-match" class="view view-match-fullscreen hidden">
+      <!-- Full-Viewport Track Stage (100vw x 100vh) -->
+      <section id="raceViewport" class="race-viewport">
+        <!-- Primary Three.js WebGL 3D Renderer Mount -->
+        <div id="race3dMount" class="race-3d-mount"></div>
+
+        <!-- Automatic 2D Canvas Fallback (or live toggle) -->
+        <canvas id="raceCanvas" class="race-2d-canvas hidden" width="1280" height="720"></canvas>
+
+        <!-- Dynamic Comic Speed Lines Edge Vignette (shows at 2.0x / Boost / Overdrive) -->
+        <div id="speedLinesOverlay" class="speed-lines-overlay" aria-hidden="true"></div>
+
+        <!-- Floating 3D-Projected Rival Nameplates & Player Overtake Speech Bubble -->
+        <div id="rivalLabelsLayer" class="rival-labels-layer" aria-hidden="true"></div>
+
+        <!-- Ink Blooper Windshield Splats Overlay (procedural SVG ink blobs) -->
+        <div id="inkOverlay" class="ink-overlay hidden" aria-hidden="true"></div>
+
+        <!-- Floating Minimal Corner Top HUD -->
+        <header class="race-hud-top">
+          <div class="hud-corner-left">
+            <div class="hud-pill-row">
+              <span id="rankPill" class="rank-pill">1st / 3</span>
+              <span id="circuitLabel" class="circuit-pill">Riviera Sunburst Circuit</span>
+              <span id="overdrivePill" class="tag tag-vermilion hidden">Rainbow Overdrive 2x</span>
+            </div>
+            <div id="miniStandings" class="mini-standings"></div>
+          </div>
+
+          <div class="hud-corner-right">
+            <div class="hud-pill-row">
+              <div class="speedo-pill">
+                <strong id="speedoValue">0</strong><span>km/h</span>
+              </div>
+              <div id="matchTimer" class="race-clock-pill">1:15</div>
+              <button id="matchRenderToggleBtn" class="btn btn-chip hud-btn" type="button" title="Toggle 3D / 2D renderer">3D</button>
+              <button id="muteBtn" class="btn btn-icon hud-btn" type="button" aria-label="Toggle sound"></button>
+            </div>
+            <!-- Live Chaos / Power-Up Notification Toast -->
+            <div id="chaosToast" class="chaos-toast hidden">
+              <span id="chaosToastIcon"></span>
+              <span id="chaosToastText"></span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Floating Sentence HUD anchored directly above the player's kart! -->
+        <section id="floatingHud" class="floating-hud">
+          <!-- Inline Priority Alert (Recovery REBOOT/PATCH, Hot Bomb counter, or Active Special Hint) -->
+          <div id="inlineAlertBar" class="inline-alert-bar hidden">
+            <span id="inlineAlertIcon" class="inline-alert-icon"></span>
+            <span id="inlineAlertText" class="inline-alert-text"></span>
+            <div id="inlineAlertKeycap" class="inline-alert-keycap hidden"></div>
+          </div>
+
+          <!-- Translucent Comic Floating Sentence Ribbon (Inline Big Timed Words + Fuse Bar!) -->
+          <div id="wordsWrapper" class="words-wrapper" tabindex="0">
+            <div id="caret" class="caret"></div>
+            <div id="words" class="words"></div>
+            <div id="tapPromptOverlay" class="tap-overlay hidden">Tap here to open keyboard and drive</div>
+          </div>
+
+          <!-- Compact Telemetry Strip integrated cleanly under the floating sentence -->
+          <div class="floating-telemetry-row">
+            <div class="flow-meter-wrap">
+              <span id="flowTierLabel" class="flow-label">Steady (1.0x)</span>
+              <div class="flow-track"><div id="flowBarFill" class="flow-fill"></div></div>
+            </div>
+            <div class="deck-metrics">
+              <span>Dist <strong id="metricDistance">0m</strong></span>
+              <span>Net <strong id="metricNetWpm">0</strong></span>
+              <span>3s <strong id="metricRollingWpm">0</strong></span>
+              <span>Acc <strong id="metricAccuracy">100%</strong></span>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- 3-Second Grand Prix Starting Lights Overlay -->
+      <div id="countdownOverlay" class="countdown-overlay hidden">
+        <div class="countdown-card">
+          <div id="countdownCircuit" class="countdown-circuit"></div>
+          <div class="start-lights">
+            <span id="light1" class="start-light"></span>
+            <span id="light2" class="start-light"></span>
+            <span id="light3" class="start-light"></span>
+          </div>
+          <div id="countdownWord" class="countdown-word">READY</div>
+          <button id="countdownTapFocusBtn" class="btn btn-create" type="button">
+            Tap Here to Ready Mobile Keyboard
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 4: PHOTO-FINISH PODIUM & SELF-DESTRUCT ==================== -->
+    <main id="view-results" class="view hidden">
+      <section class="comic-card results-card">
+        <div class="self-destruct-bar">
+          <div class="sd-head">
+            <span class="sd-title-wrap">
+              <span id="sdIconSlot"></span>
+              <span>Session self-destructing from server RAM</span>
+            </span>
+            <strong id="selfDestructSeconds">15s</strong>
+          </div>
+          <div class="sd-track"><div id="selfDestructBarFill" class="sd-fill"></div></div>
+        </div>
+
+        <div class="awards-grid">
+          <div class="award-card award-winner">
+            <div id="awardCrownIcon" class="award-icon"></div>
+            <div>
+              <span class="award-label">Grand Prix Winner</span>
+              <strong id="winnerName" class="award-name">—</strong>
+            </div>
+          </div>
+          <div class="award-card">
+            <div id="awardShellIcon" class="award-icon"></div>
+            <div>
+              <span class="award-label">Most Sabotaged</span>
+              <strong id="sabotagedName" class="award-name">—</strong>
+            </div>
+          </div>
+          <div class="award-card award-trap">
+            <div id="awardTrapIcon" class="award-icon"></div>
+            <div>
+              <span class="award-label">Biggest Trap Victim</span>
+              <strong id="trapVictimName" class="award-name">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Pos</th>
+                <th>Racer</th>
+                <th>Distance</th>
+                <th>Net WPM</th>
+                <th>Peak WPM</th>
+                <th>Acc</th>
+                <th>Steady</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="results-footer">
+          <span class="results-note">All scores, karts, and room state vanish from RAM at 0s.</span>
+          <button id="returnHomeNowBtn" class="btn btn-outline" type="button">Back to Garage</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scripts (Plain Vanilla JS + Procedural Assets + Local Three.js 3D Hybrid Renderer) -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/vendor/qrcode.js"></script>
+  <script src="/js/wordGenerator.js"></script>
+  <script src="/js/assets/palette.js"></script>
+  <script src="/js/assets/logoVectors.js"></script>
+  <script src="/js/assets/iconVectors.js"></script>
+  <script src="/js/assets/kartRenderer.js"></script>
+  <script src="/js/assets/trackProps.js"></script>
+  <script src="/js/qrCode.js"></script>
+  <script src="/js/soundEngine.js"></script>
+  <script src="/js/visuals.js"></script>
+  <script type="module" src="/js/raceScene3d.js"></script>
+  <script src="/js/typingEngine.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

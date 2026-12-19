@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local raw reference asset packs (runtime GLBs live in public/models/)
+references/

@@ -1,0 +1,16 @@
+{
+  "name": "typekart",
+  "version": "2.0.0",
+  "description": "TYPEKART — Zero-login, real-time multiplayer 60-second kart-racing typing chaos game that self-destructs from RAM.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode-generator": "^1.4.4",
+    "socket.io": "^4.8.1",
+    "three": "^0.187.0"
+  }
+}
