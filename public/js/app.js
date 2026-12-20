@@ -22,13 +22,22 @@
 
   // Views
   const views = {
+    welcome: document.getElementById("view-welcome"),
     home: document.getElementById("view-home"),
     lobby: document.getElementById("view-lobby"),
     match: document.getElementById("view-match"),
     results: document.getElementById("view-results")
   };
 
-  // Home elements
+  // Welcome & Home elements
+  const welcome3dMount = document.getElementById("welcome3dMount");
+  const startGameBtn = document.getElementById("startGameBtn");
+  const startGameIconEl = document.getElementById("startGameIcon");
+  const backToWelcomeBtn = document.getElementById("backToWelcomeBtn");
+  const homeRivalLabelsLayer = document.getElementById("homeRivalLabelsLayer");
+  const homeDemoStrip = document.getElementById("homeDemoStrip");
+  const homeDemoWords = document.getElementById("homeDemoWords");
+  const homeDemoFuseFill = document.getElementById("homeDemoFuseFill");
   const homeAlertEl = document.getElementById("homeAlert");
   const nicknameInput = document.getElementById("nicknameInput");
   const deviceBadgeEl = document.getElementById("deviceBadge");
@@ -108,6 +117,7 @@
   document.getElementById("ruleIcon2").innerHTML = getIconSvg("mystery_box", 34);
   document.getElementById("ruleIcon3").innerHTML = getIconSvg("mimic_box", 34);
 
+  if (startGameIconEl) startGameIconEl.innerHTML = getIconSvg("flag_checkered", 24);
   randomizeKartBtn.innerHTML = `${getIconSvg("dice", 18)} <span>Randomize</span>`;
   quickPlayBtn.innerHTML = `${getIconSvg("flag_checkered", 18)} <span>Play Quick Match</span>`;
   createRoomBtn.innerHTML = `${getIconSvg("qr_scan", 18)} <span>Create Private Room</span>`;
@@ -124,6 +134,8 @@
     : `${getIconSvg("keyboard", 18)} <span>Keyboard Mode</span>`;
 
   // ==================== 3D WEBGL ENGINE STATE ====================
+  // Flow: View 0 (Full-Screen Live Demo Welcome) -> START GAME -> View 1 (Floating Island Garage Home)
+  const isDirectRoomJoin = /^\/room\/[A-Za-z0-9]{4}$/i.test(window.location.pathname);
 
   let webglAvailable = false;
   const THEME_ORDER = [
@@ -142,9 +154,9 @@
   let sceneTheme = (() => {
     try {
       const saved = localStorage.getItem("typekart_theme");
-      return THEME_ORDER.includes(saved) ? saved : "cyber";
+      return THEME_ORDER.includes(saved) ? saved : "riviera";
     } catch (_err) {
-      return "cyber";
+      return "riviera";
     }
   })();
   let garage3d = null;
@@ -155,7 +167,7 @@
   const resultsClouds3dMount = document.getElementById("resultsClouds3dMount");
 
   function syncThemeUI() {
-    const label = THEME_LABELS[sceneTheme] || THEME_LABELS.cyber;
+    const label = THEME_LABELS[sceneTheme] || THEME_LABELS.riviera;
     if (homeThemeToggleBtn) {
       homeThemeToggleBtn.textContent = label.long;
     }
@@ -186,34 +198,48 @@
     syncThemeUI();
   }
 
-  function ensureRace3DInitialized() {
+  function ensureGarage3DInitialized() {
+    if (!webglAvailable || !window.TypeKart3D || !homeKart3dMount) return null;
+    if (!garage3d) {
+      garage3d = window.TypeKart3D.createGarage3D(homeKart3dMount);
+      if (garage3d) {
+        garage3d.setKart(getKartConfig());
+        if (typeof garage3d.setTheme === "function") garage3d.setTheme(sceneTheme);
+      }
+    }
+    return garage3d;
+  }
+
+  function ensureRace3DInitialized(targetMount = race3dMount) {
     if (!webglAvailable || !window.TypeKart3D) return null;
     if (!race3d) {
-      race3d = window.TypeKart3D.createRace3D(race3dMount);
+      race3d = window.TypeKart3D.createRace3D(targetMount);
       if (!race3d) {
         webglAvailable = false;
         showHomeAlert("WebGL 3D rendering is unavailable in this browser.");
       } else if (typeof race3d.setTheme === "function") {
         race3d.setTheme(sceneTheme);
       }
+    } else if (targetMount && typeof race3d.attachTo === "function") {
+      race3d.attachTo(targetMount);
     }
-    if (race3d) race3d.resize(window.innerWidth, window.innerHeight);
+    if (race3d && targetMount) {
+      race3d.resize(targetMount.clientWidth || window.innerWidth, targetMount.clientHeight || window.innerHeight);
+    }
     return race3d;
   }
 
   function init3D() {
     if (!window.TypeKart3D) return;
-    if (garage3d) return;
+    if (race3d || garage3d) return;
 
     webglAvailable = window.TypeKart3D.canUseWebGL();
 
     if (webglAvailable) {
-      garage3d = window.TypeKart3D.createGarage3D(homeKart3dMount);
-      if (!garage3d) {
-        webglAvailable = false;
-      } else {
-        garage3d.setKart(getKartConfig());
-        if (typeof garage3d.setTheme === "function") garage3d.setTheme(sceneTheme);
+      if (views.welcome && !views.welcome.classList.contains("hidden")) {
+        ensureRace3DInitialized(welcome3dMount);
+      } else if (!views.home.classList.contains("hidden")) {
+        ensureGarage3DInitialized();
       }
     }
     if (!webglAvailable) {
@@ -303,6 +329,34 @@
     closeRulesBtn.addEventListener("click", () => {
       rulesSection.classList.add("hidden");
     });
+  }
+
+  function enterGarageFromWelcome() {
+    window.SoundEngine.unlock();
+    window.SoundEngine.playPowerupClaim();
+    showView("home");
+  }
+
+  if (startGameBtn) {
+    startGameBtn.addEventListener("click", enterGarageFromWelcome);
+  }
+  if (backToWelcomeBtn) {
+    backToWelcomeBtn.addEventListener("click", () => {
+      showView("welcome");
+    });
+  }
+  window.addEventListener("keydown", (e) => {
+    if (views.welcome && !views.welcome.classList.contains("hidden")) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        enterGarageFromWelcome();
+      }
+    }
+  });
+
+  if (isDirectRoomJoin && views.welcome) {
+    views.welcome.classList.add("hidden");
+    views.home.classList.remove("hidden");
   }
 
   document.querySelectorAll(".step-btn").forEach((btn) => {
@@ -565,8 +619,12 @@
     Object.entries(views).forEach(([k, el]) => {
       if (el) el.classList.toggle("hidden", k !== viewKey);
     });
-    if (viewKey === "match") {
-      ensureRace3DInitialized();
+    if (viewKey === "welcome") {
+      ensureRace3DInitialized(welcome3dMount);
+    } else if (viewKey === "home") {
+      ensureGarage3DInitialized();
+    } else if (viewKey === "match") {
+      ensureRace3DInitialized(race3dMount);
     }
   }
 
@@ -994,10 +1052,187 @@
     return resultsClouds3d;
   }
 
+  // ==================== WELCOME LIVE DEMO AUTOPILOT & GHOST-TYPING LOOP ====================
+  const DEMO_PHRASES = [
+    { pre: ["turbo", "drift"], special: "BOOST", post: ["lane", "ahead"] },
+    { pre: ["draft", "hard"], special: "NITRO", post: ["take", "first"] },
+    { pre: ["floor", "it"], special: "SHELL", post: ["hit", "leader"] }
+  ];
+  const homeDemoLabelNodes = new Map();
+  let demoPhraseIdx = 0;
+  let demoElapsedMs = 0;
+  let demoDist = 0;
+  let demoBoostUntil = 0;
+  let demoLastHtmlKey = "";
+
+  function renderHomeDemoRivalLabels(labels) {
+    if (!homeRivalLabelsLayer) return;
+    const seen = new Set();
+    for (const item of labels) {
+      seen.add(item.id);
+      let el = homeDemoLabelNodes.get(item.id);
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "rival-3d-tag";
+        const dot = document.createElement("span");
+        dot.className = "paint-dot";
+        const text = document.createElement("span");
+        el.appendChild(dot);
+        el.appendChild(text);
+        el._dot = dot;
+        el._text = text;
+        el._sig = "";
+        homeRivalLabelsLayer.appendChild(el);
+        homeDemoLabelNodes.set(item.id, el);
+      }
+      const paint = getPaintById(item.paint);
+      const sig = `${paint.primary}|${item.name}`;
+      if (sig !== el._sig) {
+        el._sig = sig;
+        el._dot.style.background = paint.primary;
+        el._text.textContent = item.name;
+      }
+      el.style.transform = `translate3d(${item.x.toFixed(1)}px, ${item.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    }
+    for (const [id, el] of homeDemoLabelNodes.entries()) {
+      if (!seen.has(id)) {
+        el.remove();
+        homeDemoLabelNodes.delete(id);
+      }
+    }
+  }
+
+  function stepWelcomeDemo(dt, timeSec) {
+    const phrase = DEMO_PHRASES[demoPhraseIdx];
+    const allWords = [
+      ...phrase.pre.map((w) => ({ text: w, special: false })),
+      { text: phrase.special, special: true },
+      ...phrase.post.map((w) => ({ text: w, special: false }))
+    ];
+    const totalChars = allWords.reduce((sum, w) => sum + w.text.length + 1, 0);
+    const charStepMs = 135;
+    const holdEndMs = 900;
+    const cycleMs = totalChars * charStepMs + holdEndMs;
+
+    demoElapsedMs += dt * 1000;
+    if (demoElapsedMs >= cycleMs) {
+      demoElapsedMs -= cycleMs;
+      demoPhraseIdx = (demoPhraseIdx + 1) % DEMO_PHRASES.length;
+    }
+
+    const activePhrase = DEMO_PHRASES[demoPhraseIdx];
+    const words = [
+      ...activePhrase.pre.map((w) => ({ text: w, special: false })),
+      { text: activePhrase.special, special: true },
+      ...activePhrase.post.map((w) => ({ text: w, special: false }))
+    ];
+    const charsTypedTotal = Math.floor(demoElapsedMs / charStepMs);
+    const preChars = activePhrase.pre.reduce((sum, w) => sum + w.length + 1, 0);
+    const specialEndChar = preChars + activePhrase.special.length;
+    const inSpecial = charsTypedTotal >= preChars && charsTypedTotal < specialEndChar;
+    const justClaimedSpecial = charsTypedTotal >= specialEndChar;
+
+    if (justClaimedSpecial && charsTypedTotal <= specialEndChar + 2 && timeSec > demoBoostUntil - 0.8) {
+      demoBoostUntil = timeSec + 1.55;
+    }
+    const isBoosted = timeSec < demoBoostUntil;
+
+    const htmlKey = `${demoPhraseIdx}:${charsTypedTotal}:${isBoosted ? 1 : 0}`;
+    if (homeDemoWords && htmlKey !== demoLastHtmlKey) {
+      demoLastHtmlKey = htmlKey;
+      let cursor = 0;
+      let html = "";
+      for (const w of words) {
+        const wLen = w.text.length;
+        const wStart = cursor;
+        const wEnd = cursor + wLen;
+        const claimedCls = w.special && charsTypedTotal >= wEnd ? " is-claimed" : "";
+        html += `<span class="demo-word${w.special ? " is-special" : ""}${claimedCls}">`;
+        if (w.special) html += `<span class="demo-badge-q">?</span>`;
+        for (let i = 0; i < wLen; i++) {
+          const globalIdx = wStart + i;
+          if (globalIdx === charsTypedTotal) {
+            html += `<span class="demo-caret"></span>`;
+          }
+          const cls = globalIdx < charsTypedTotal ? "is-typed" : "is-untyped";
+          html += `<span class="demo-ch ${cls}">${w.text[i]}</span>`;
+        }
+        if (charsTypedTotal === wEnd) {
+          html += `<span class="demo-caret"></span>`;
+        }
+        html += `</span>`;
+        cursor = wEnd + 1;
+      }
+      homeDemoWords.innerHTML = html;
+      if (homeDemoStrip) homeDemoStrip.classList.toggle("is-boosted", isBoosted);
+    }
+
+    const specialProgress = inSpecial
+      ? (demoElapsedMs - preChars * charStepMs) / (activePhrase.special.length * charStepMs)
+      : justClaimedSpecial ? 1 : 0;
+    const fuseRatio = justClaimedSpecial ? 0 : Math.max(0.08, 1 - specialProgress * 0.72);
+    if (homeDemoFuseFill) {
+      homeDemoFuseFill.style.transform = `scaleX(${Math.max(0.05, fuseRatio).toFixed(3)})`;
+    }
+
+    const demoSpeedKmh = isBoosted ? 198 : 124;
+    demoDist += (demoSpeedKmh / 3.6) * dt;
+    const demoLaneX = isBoosted ? Math.sin(timeSec * 2.2) * 0.28 : -0.18 * Math.sin(timeSec * 0.9);
+
+    const demoRivals = [
+      {
+        id: "demo-driftbot",
+        name: "DriftBot",
+        kart: { chassis: "wedge", paint: "cobalt" },
+        distance: demoDist + 34 + Math.sin(timeSec * 0.7) * 7 - (isBoosted ? 10 : 0),
+        speedKmh: 122,
+        status: "normal",
+        laneX: -1.85
+      },
+      {
+        id: "demo-apexcarl",
+        name: "ApexCarl",
+        kart: { chassis: "hover", paint: "marigold" },
+        distance: demoDist + 46 + Math.cos(timeSec * 0.6) * 8 - (isBoosted ? 11 : 0),
+        speedKmh: 126,
+        status: "normal",
+        laneX: 2.05
+      }
+    ];
+
+    const demoSpecial = !justClaimedSpecial
+      ? { id: "demo-box", kind: "powerup", lane: -0.78, fuseRatio }
+      : null;
+
+    if (race3d && !race3d.isLost()) {
+      const result = race3d.renderFrame({
+        dt,
+        timeSec,
+        overdrive: false,
+        myKartConfig: getKartConfig(),
+        myDistance: demoDist,
+        mySpeedKmh: demoSpeedKmh,
+        myStatus: isBoosted ? "boost" : "normal",
+        mySteer: Math.cos(timeSec * 0.9) * 0.14,
+        myLaneX: demoLaneX,
+        rivals: demoRivals,
+        activeSpecial: demoSpecial
+      });
+      if (result.ok) {
+        renderHomeDemoRivalLabels(result.labels);
+      }
+    }
+  }
+
   function animateApp(ts) {
     const dt = Math.min(0.05, Math.max(0.004, (ts - lastFrameTs) / 1000));
     lastFrameTs = ts;
     const timeSec = ts / 1000;
+
+    // 0. Animate Full-Screen Welcome Live Demo Highway
+    if (views.welcome && !views.welcome.classList.contains("hidden") && race3d) {
+      stepWelcomeDemo(dt, timeSec);
+    }
 
     // 1. Animate Home Garage Preview (3D Rotating Floating Island)
     if (!views.home.classList.contains("hidden") && garage3d) {

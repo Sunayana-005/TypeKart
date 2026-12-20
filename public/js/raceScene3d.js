@@ -1258,8 +1258,9 @@ function createRace3D(containerEl) {
   if (!containerEl || !canUseWebGL()) return null;
 
   let webglLost = false;
-  const initW = window.innerWidth;
-  const initH = window.innerHeight;
+  let hostEl = containerEl;
+  const initW = (hostEl && hostEl.clientWidth) || window.innerWidth;
+  const initH = (hostEl && hostEl.clientHeight) || window.innerHeight;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
@@ -1919,9 +1920,9 @@ function createRace3D(containerEl) {
   function renderFrame(state) {
     if (webglLost) return { ok: false, labels: [] };
 
-    // Keep WebGL viewport tightly matched to container dimensions on resize/mobile
-    const cw = containerEl.clientWidth || window.innerWidth;
-    const ch = containerEl.clientHeight || window.innerHeight;
+    // Keep WebGL viewport tightly matched to active host container dimensions on resize/mobile
+    const cw = (hostEl && hostEl.clientWidth) || window.innerWidth;
+    const ch = (hostEl && hostEl.clientHeight) || window.innerHeight;
     if (cw > 0 && ch > 0) {
       const targetW = Math.round(cw * renderer.getPixelRatio());
       const targetH = Math.round(ch * renderer.getPixelRatio());
@@ -2163,9 +2164,20 @@ function createRace3D(containerEl) {
     return { ok: true, labels: projectedLabels };
   }
 
+  function attachTo(nextEl) {
+    if (!nextEl) return;
+    hostEl = nextEl;
+    if (renderer.domElement.parentElement !== nextEl) {
+      nextEl.innerHTML = "";
+      nextEl.appendChild(renderer.domElement);
+    }
+    resize(nextEl.clientWidth || window.innerWidth, nextEl.clientHeight || window.innerHeight);
+  }
+
   return {
     preloadAllModels,
     setTheme: applyTheme,
+    attachTo,
     resize,
     renderFrame,
     isLost: () => webglLost

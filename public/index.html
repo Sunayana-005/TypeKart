@@ -44,8 +44,45 @@
   <div id="homeAlert" class="toast-notification hidden" role="status" aria-live="polite"></div>
 
   <div id="appShell" class="app-shell">
+    <!-- ==================== VIEW 0: FULL-SCREEN LIVE DEMO WELCOME PAGE ==================== -->
+    <main id="view-welcome" class="view view-welcome-demo">
+      <section id="welcomeStage" class="welcome-stage">
+        <!-- Full-viewport 3D Live Demo Highway -->
+        <div id="welcome3dMount" class="welcome-3d-mount" aria-label="Live 3D racing highway preview"></div>
+
+        <!-- Live 3D-Projected Rival Nameplates (DriftBot, ApexCarl) -->
+        <div id="homeRivalLabelsLayer" class="rival-labels-layer home-rival-labels" aria-hidden="true"></div>
+
+        <!-- Top-Center Brand Hero -->
+        <header class="welcome-hero">
+          <img src="/images/typekart-logo.png" alt="TYPEKART" class="welcome-logo" />
+          <div class="welcome-tagline-pill">TYPE FAST. SABOTAGE 1ST.</div>
+        </header>
+
+        <!-- Self-Explaining Live Ghost-Typing Demo Strip centered above the speeding car -->
+        <div id="homeDemoHud" class="home-demo-hud" aria-hidden="true">
+          <span class="home-demo-badge">LIVE DEMO</span>
+          <div id="homeDemoStrip" class="home-demo-strip">
+            <div id="homeDemoWords" class="home-demo-words"></div>
+          </div>
+          <div class="home-demo-fuse-track">
+            <div id="homeDemoFuseFill" class="home-demo-fuse-fill"></div>
+          </div>
+        </div>
+
+        <!-- Bottom-Center Big Start Game CTA -->
+        <div class="welcome-cta-bar">
+          <button id="startGameBtn" class="welcome-start-btn" type="button">
+            <span id="startGameIcon" class="welcome-start-icon" aria-hidden="true"></span>
+            <span>START GAME</span>
+          </button>
+          <div class="welcome-hint">PRESS ENTER OR CLICK TO ENTER GARAGE</div>
+        </div>
+      </section>
+    </main>
+
     <!-- ==================== VIEW 1: FULL-VIEWPORT FLOATING ISLAND & TELEMETRY SIDEBAR ==================== -->
-    <main id="view-home" class="view view-home-island">
+    <main id="view-home" class="view view-home-island hidden">
       <!-- Full-screen sky backdrop + interactive 3D rotating low-poly floating island -->
       <section id="islandStage" class="island-stage kart-preview-box theme-cyber">
         <div id="homeKart3dMount" class="island-3d-mount" aria-label="Rotating 3D floating island with your kart"></div>
@@ -55,6 +92,7 @@
 
         <!-- Minimal Top-Right Status Bar -->
         <header class="island-top-right">
+          <button id="backToWelcomeBtn" class="cls-mini-chip" type="button" title="Back to Live Demo Welcome Screen">DEMO</button>
           <button id="toggleRulesBtn" class="cls-mini-chip" type="button">HOW TO PLAY</button>
           <div id="deviceBadge" class="cls-mini-chip device-pill hidden" aria-hidden="true"></div>
         </header>
@@ -81,23 +119,23 @@
               />
             </div>
 
-            <!-- 04: Island / Track Theme -->
+            <!-- 02: Island / Track Theme -->
             <div class="cls-row cls-row-blue">
-              <span class="cls-idx">4</span>
+              <span class="cls-idx">2</span>
               <span class="cls-key">WORLD</span>
               <button id="homeThemeToggleBtn" class="cls-action-val" type="button" title="Cycle through all 7 3D theme worlds">Cyberpunk</button>
             </div>
 
-            <!-- 06: Randomize Kart -->
+            <!-- 03: Randomize Kart -->
             <div class="cls-row cls-row-teal">
-              <span class="cls-idx">6</span>
+              <span class="cls-idx">3</span>
               <span class="cls-key">BUILD</span>
               <button id="randomizeKartBtn" class="cls-action-val cls-rand-btn" type="button" title="Randomize Kart"></button>
             </div>
 
-            <!-- 02: Chassis Selector -->
+            <!-- 04: Chassis Selector -->
             <div class="cls-row cls-row-green">
-              <span class="cls-idx">2</span>
+              <span class="cls-idx">4</span>
               <span class="cls-key">CHASSIS</span>
               <div class="cls-stepper">
                 <button class="step-btn cls-arrow" data-part="chassis" data-dir="-1" type="button" aria-label="Previous chassis"></button>
@@ -106,9 +144,9 @@
               </div>
             </div>
 
-            <!-- 03: Paint Selector (Left bar dynamically syncs to selected paint color!) -->
+            <!-- 05: Paint Selector (Left bar dynamically syncs to selected paint color!) -->
             <div id="paintClsRow" class="cls-row cls-row-paint">
-              <span class="cls-idx">3</span>
+              <span class="cls-idx">5</span>
               <span class="cls-key">PAINT</span>
               <div class="cls-stepper">
                 <button class="step-btn cls-arrow" data-part="paint" data-dir="-1" type="button" aria-label="Previous paint"></button>
@@ -117,9 +155,9 @@
               </div>
             </div>
 
-            <!-- 05: Race Timing / Duration Selector -->
+            <!-- 06: Race Timing / Duration Selector -->
             <div class="cls-row cls-row-violet">
-              <span class="cls-idx">5</span>
+              <span class="cls-idx">6</span>
               <span class="cls-key">TIME</span>
               <div class="cls-stepper">
                 <button class="step-btn cls-arrow" data-part="duration" data-dir="-1" type="button" aria-label="Previous duration"></button>
