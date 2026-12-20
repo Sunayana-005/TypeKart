@@ -58,7 +58,7 @@
         <!-- Minimal Top-Right Status Bar -->
         <header class="island-top-right">
           <button id="toggleRulesBtn" class="cls-mini-chip" type="button">HOW TO PLAY</button>
-          <div id="deviceBadge" class="cls-mini-chip device-pill"></div>
+          <div id="deviceBadge" class="cls-mini-chip device-pill hidden" aria-hidden="true"></div>
         </header>
 
         <!-- LEFT SIDE: Motorsport Classification / Telemetry Appearance Stack (Image 2 Inspo) -->
@@ -170,32 +170,34 @@
           <div class="drag-hint">DRAG TO ORBIT</div>
         </div>
 
-        <!-- Collapsible Telemetry-Style How To Play Drawer (hidden by default so landing stays clean) -->
+        <!-- Collapsible Waiting-Room-Style Instructions Drawer (hidden by default) -->
         <section id="rulesSection" class="cls-rules-drawer hidden" aria-label="How to play">
           <div class="cls-rules-head">
-            <span>BRIEFING / 60S CHAOS GP</span>
-            <button id="closeRulesBtn" class="cls-drawer-close" type="button" aria-label="Close briefing">CLOSE</button>
+            <span class="cls-rules-ribbon-title">HOW TO PLAY</span>
+            <button id="closeRulesBtn" class="cls-drawer-close" type="button" aria-label="Close instructions">CLOSE</button>
           </div>
-          <div class="rules-strip cls-rules-list">
-            <div class="cls-row cls-row-green cls-rule-item">
-              <div id="ruleIcon1" class="rule-icon"></div>
-              <div>
-                <strong>TYPE TO ACCELERATE</strong>
-                <p>Sustain rolling 3-second speed to keep your Flow Multiplier at 2.0x.</p>
+          <div class="cls-rules-inner">
+            <div class="cls-rules-list">
+              <div class="cls-rule-item cls-rule-green">
+                <div id="ruleIcon1" class="rule-icon"></div>
+                <div>
+                  <strong>TYPE TO ACCELERATE</strong>
+                  <p>Sustain rolling 3-second speed to keep your Flow Multiplier at 2.0x.</p>
+                </div>
               </div>
-            </div>
-            <div class="cls-row cls-row-amber cls-rule-item">
-              <div id="ruleIcon2" class="rule-icon"></div>
-              <div>
-                <strong>INLINE POWER-UP WORDS</strong>
-                <p>Big [?] words pop into your sentence on a tight fuse—claim them to hit 1st place.</p>
+              <div class="cls-rule-item cls-rule-amber">
+                <div id="ruleIcon2" class="rule-icon"></div>
+                <div>
+                  <strong>INLINE POWER-UP WORDS</strong>
+                  <p>Big [?] words pop into your sentence on a tight fuse—claim them to hit 1st place.</p>
+                </div>
               </div>
-            </div>
-            <div class="cls-row cls-row-violet cls-rule-item">
-              <div id="ruleIcon3" class="rule-icon"></div>
-              <div>
-                <strong>DODGE EASY BAIT</strong>
-                <p>Short [¿] words hide Cursed Traps—tap Space before typing to swerve past them.</p>
+              <div class="cls-rule-item cls-rule-violet">
+                <div id="ruleIcon3" class="rule-icon"></div>
+                <div>
+                  <strong>DODGE EASY BAIT</strong>
+                  <p>Short [¿] words hide Cursed Traps—tap Space before typing to swerve past them.</p>
+                </div>
               </div>
             </div>
           </div>
