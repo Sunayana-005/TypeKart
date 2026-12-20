@@ -1913,6 +1913,28 @@ input[type="text"].cls-code-input:focus {
   box-shadow: var(--shadow-card), 0 0 0 4px rgba(139, 87, 229, 0.28);
 }
 
+/* Soft edge fades so past words dissolve & upcoming words glide in gracefully */
+.words-wrapper::before,
+.words-wrapper::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 34px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.words-wrapper::before {
+  left: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.words-wrapper::after {
+  right: 0;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
 .words {
   position: relative;
   display: flex;
@@ -1922,8 +1944,7 @@ input[type="text"].cls-code-input:focus {
   column-gap: 16px;
   font-family: var(--font-mono);
   font-size: 1.52rem;
-  line-height: 1.2;
-  transition: transform 120ms ease-out;
+  line-height: 1.25;
   will-change: transform;
 }
 
@@ -1933,19 +1954,23 @@ input[type="text"].cls-code-input:focus {
   position: relative;
   border-radius: 6px;
   padding: 2px 2px;
-  transition: transform 120ms ease, opacity 140ms ease;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, box-shadow 180ms ease;
 }
 
 .word.is-past {
-  opacity: 0.48;
+  opacity: 0.42;
 }
 
 .word.is-active {
   opacity: 1;
 }
 
+.word.just-completed {
+  animation: wordCompletePop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .word.shake {
-  animation: wordShake 130ms ease-in-out;
+  animation: wordShake 135ms ease-in-out;
 }
 
 /* INLINE BIG TIMED SPECIAL ABILITY & BAIT WORDS (highlighted directly inside sentence!) */
@@ -1969,8 +1994,10 @@ input[type="text"].cls-code-input:focus {
   border-color: var(--plum);
 }
 
+/* Lift smoothly without scaling horizontally so caret stays pixel-aligned */
 .word.is-special.is-active {
-  transform: scale(1.06);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -4px rgba(242, 183, 5, 0.42), 0 2px 0 rgba(27, 42, 68, 0.16);
 }
 
 .word.is-special.is-bait.is-active {
@@ -2019,7 +2046,9 @@ input[type="text"].cls-code-input:focus {
   width: 100%;
   background: var(--emerald);
   transform-origin: left center;
-  transition: width 60ms linear, background 120ms linear;
+  transform: scaleX(1);
+  will-change: transform;
+  transition: background-color 120ms linear;
 }
 
 .word-fuse-fill.urgent {
@@ -2056,8 +2085,14 @@ input[type="text"].cls-code-input:focus {
 }
 
 .letter {
+  display: inline-block;
   color: var(--ink-muted);
-  transition: color 50ms linear;
+  transition: color 75ms ease-out;
+  will-change: transform;
+}
+
+.letter.just-typed {
+  animation: letterPop 110ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .word.is-special .letter.untyped {
@@ -2065,21 +2100,61 @@ input[type="text"].cls-code-input:focus {
 }
 
 .letter.correct { color: var(--ink); font-weight: 800; }
-.letter.incorrect { color: var(--vermilion); text-decoration: underline; text-decoration-thickness: 2.5px; }
-.letter.extra { color: var(--vermilion-dark); }
+.letter.incorrect { color: var(--vermilion); text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 3px; }
+.letter.extra { color: var(--vermilion-dark); opacity: 0.9; }
 
+/* Monkeytype-style GPU caret living inside #words, driven continuously by rAF critically damped spring */
 .caret {
   position: absolute;
   top: 0;
   left: 0;
   width: 3px;
-  height: 32px;
+  height: 30px;
   background: var(--vermilion);
-  border-radius: 2px;
+  box-shadow: 0 0 8px rgba(223, 59, 46, 0.35);
+  border-radius: 999px;
   pointer-events: none;
   z-index: 6;
-  transition: transform 65ms ease-out, height 80ms ease-out;
-  will-change: transform;
+  transform-origin: center center;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    opacity 120ms ease;
+  will-change: transform, height, opacity;
+}
+
+.caret.is-idle {
+  animation: caretBlink 1.05s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.caret.is-hidden {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+.caret.is-flow-mid {
+  background: var(--emerald);
+  box-shadow: 0 0 10px rgba(27, 154, 103, 0.55);
+}
+
+.caret.is-flow-high {
+  background: linear-gradient(180deg, #F2B705 0%, #DF3B2E 100%);
+  box-shadow: 0 0 12px rgba(242, 183, 5, 0.72), 0 0 4px rgba(223, 59, 46, 0.5);
+}
+
+.caret.is-powerup {
+  background: var(--cobalt);
+  box-shadow: 0 0 12px rgba(30, 93, 216, 0.65);
+}
+
+.caret.is-bait {
+  background: var(--plum);
+  box-shadow: 0 0 12px rgba(117, 50, 184, 0.62);
+}
+
+.caret.is-error {
+  background: #FF1F2D !important;
+  box-shadow: 0 0 14px rgba(255, 31, 45, 0.75) !important;
 }
 
 .tap-overlay {
@@ -2091,7 +2166,7 @@ input[type="text"].cls-code-input:focus {
   justify-content: center;
   font-weight: 800;
   color: var(--cobalt-dark);
-  z-index: 9;
+  z-index: 12;
 }
 
 /* Compact Telemetry Strip tucked cleanly under the Floating Sentence Ribbon */
@@ -2414,6 +2489,23 @@ input[type="text"].cls-code-input:focus {
 @keyframes quipPop {
   from { transform: translateX(-50%) scale(0.7); opacity: 0; }
   to { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+@keyframes caretBlink {
+  0%, 18% { opacity: 1; }
+  50% { opacity: 0.14; }
+  82%, 100% { opacity: 1; }
+}
+
+@keyframes letterPop {
+  0% { transform: translateY(-2.5px) scale(1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes wordCompletePop {
+  0% { filter: brightness(1); transform: translateY(0); }
+  45% { filter: brightness(1.06); transform: translateY(-1px); }
+  100% { filter: brightness(1); transform: translateY(0); }
 }
 
 /* ==================== MOBILE RESPONSIVE (VISUALVIEWPORT + FLOATING RIBBON) ==================== */
