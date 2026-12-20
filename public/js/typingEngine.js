@@ -369,7 +369,7 @@
         if (icons) {
           const iconKey = recoveryWord === "patch" ? "curse_flat_tire" : "blue_shell";
           if (inlineAlertIconEl.dataset.icon !== iconKey) {
-            inlineAlertIconEl.innerHTML = icons.getIconSvg(iconKey, 20);
+            inlineAlertIconEl.innerHTML = icons.getIconSvg(iconKey, 26);
             inlineAlertIconEl.dataset.icon = iconKey;
           }
         }
@@ -389,7 +389,7 @@
         inlineAlertBarEl.classList.remove("hidden", "is-powerup-alert");
         inlineAlertBarEl.classList.add("is-trap-alert");
         if (icons && inlineAlertIconEl.dataset.icon !== "curse_bomb") {
-          inlineAlertIconEl.innerHTML = icons.getIconSvg("curse_bomb", 20);
+          inlineAlertIconEl.innerHTML = icons.getIconSvg("curse_bomb", 26);
           inlineAlertIconEl.dataset.icon = "curse_bomb";
         }
         inlineAlertTextEl.textContent = `Hot Potato Bomb! Type ${bombWordsRemaining} clean ${
@@ -412,7 +412,7 @@
         inlineAlertBarEl.classList.toggle("is-powerup-alert", !isBait);
         const iconKey = isBait ? "mimic_box" : "mystery_box";
         if (icons && inlineAlertIconEl.dataset.icon !== iconKey) {
-          inlineAlertIconEl.innerHTML = icons.getIconSvg(iconKey, 20);
+          inlineAlertIconEl.innerHTML = icons.getIconSvg(iconKey, 26);
           inlineAlertIconEl.dataset.icon = iconKey;
         }
         inlineAlertTextEl.textContent = isBait

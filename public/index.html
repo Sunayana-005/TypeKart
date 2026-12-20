@@ -331,13 +331,6 @@
 
         <!-- Floating Sentence HUD anchored directly above the player's kart! -->
         <section id="floatingHud" class="floating-hud">
-          <!-- Inline Priority Alert (Recovery REBOOT/PATCH, Hot Bomb counter, or Active Special Hint) -->
-          <div id="inlineAlertBar" class="inline-alert-bar hidden">
-            <span id="inlineAlertIcon" class="inline-alert-icon"></span>
-            <span id="inlineAlertText" class="inline-alert-text"></span>
-            <div id="inlineAlertKeycap" class="inline-alert-keycap hidden"></div>
-          </div>
-
           <!-- Translucent Comic Floating Sentence Ribbon (Inline Big Timed Words + Fuse Bar!) -->
           <div id="wordsWrapper" class="words-wrapper" tabindex="0">
             <div id="words" class="words">
@@ -358,6 +351,13 @@
               <span>3s <strong id="metricRollingWpm">0</strong></span>
               <span>Acc <strong id="metricAccuracy">100%</strong></span>
             </div>
+          </div>
+
+          <!-- Enlarged Animated Priority Alert BELOW the sentences (Power-Up, Bait, Hot Bomb, Recovery) -->
+          <div id="inlineAlertBar" class="inline-alert-bar hidden">
+            <span id="inlineAlertIcon" class="inline-alert-icon"></span>
+            <span id="inlineAlertText" class="inline-alert-text"></span>
+            <div id="inlineAlertKeycap" class="inline-alert-keycap hidden"></div>
           </div>
         </section>
       </section>
