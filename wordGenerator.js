@@ -19,11 +19,27 @@ function createRng(seed) {
 }
 
 const CIRCUITS = [
-  "Riviera Sunburst Circuit",
-  "Paddock Espresso Loop",
-  "Marigold Canyon Sprint",
-  "Checkered Coastline GP",
-  "Tangerine Hairpin Cup"
+  "Neo-Tokyo Synthwave Highway",
+  "Emerald Valley Lakeway",
+  "Alpine Motorsport Circuit",
+  "Riviera Sunburst GP",
+  "Orbital Starway",
+  "Alpine Frost Circuit",
+  "Haunted Pumpkin Turnpike",
+  "Corsair Lagoon Causeway",
+  "Royal Castle Courtyard"
+];
+
+const THEME_KEYS = [
+  "cyber",
+  "valley",
+  "alpine",
+  "riviera",
+  "orbital",
+  "frost",
+  "haunted",
+  "corsair",
+  "castle"
 ];
 
 // Punchy, rhythmic racing sentence chunks that read naturally floating above the karts!
@@ -82,6 +98,10 @@ function pick(arr, rng) {
 
 function getCircuitName(circuitIndex) {
   return CIRCUITS[Math.abs(circuitIndex | 0) % CIRCUITS.length];
+}
+
+function getThemeByCircuitIndex(circuitIndex) {
+  return THEME_KEYS[Math.abs(circuitIndex | 0) % THEME_KEYS.length];
 }
 
 function generateRacerName() {
@@ -179,8 +199,10 @@ function generateGateSchedule(seed) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     CIRCUITS,
+    THEME_KEYS,
     createRng,
     getCircuitName,
+    getThemeByCircuitIndex,
     generateRacerName,
     getRandomPassQuip,
     generateInlineWordStream,
@@ -190,8 +212,10 @@ if (typeof module !== "undefined" && module.exports) {
 } else if (typeof window !== "undefined") {
   window.WordGenerator = {
     CIRCUITS,
+    THEME_KEYS,
     createRng,
     getCircuitName,
+    getThemeByCircuitIndex,
     generateRacerName,
     getRandomPassQuip,
     generateInlineWordStream,

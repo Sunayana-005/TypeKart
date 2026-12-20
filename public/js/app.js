@@ -132,11 +132,20 @@
 
   let webglAvailable = false;
   let use3DMode = false;
-  const THEME_ORDER = ["cyber", "alpine", "valley"];
+  const THEME_ORDER = [
+    "cyber", "valley", "alpine",
+    "riviera", "orbital", "frost", "haunted", "corsair", "castle"
+  ];
   const THEME_LABELS = {
-    cyber: { long: "Cyberpunk", short: "Cyber" },
-    alpine: { long: "Alpine GP", short: "Alpine" },
-    valley: { long: "Valley", short: "Valley" }
+    cyber:   { long: "Cyberpunk", short: "Cyber" },
+    valley:  { long: "Valley Lake", short: "Valley" },
+    alpine:  { long: "Alpine GP", short: "Alpine" },
+    riviera: { long: "Riviera GP", short: "Riviera" },
+    orbital: { long: "Orbital Star", short: "Orbital" },
+    frost:   { long: "Alpine Frost", short: "Frost" },
+    haunted: { long: "Haunted", short: "Haunted" },
+    corsair: { long: "Corsair Bay", short: "Corsair" },
+    castle:  { long: "Royal Castle", short: "Castle" }
   };
   let sceneTheme = (() => {
     try {
@@ -157,9 +166,16 @@
     if (matchThemeToggleBtn) {
       matchThemeToggleBtn.textContent = label.short;
     }
+    if (circuitLabelEl && window.WordGenerator && window.WordGenerator.CIRCUITS) {
+      const idx = THEME_ORDER.indexOf(sceneTheme);
+      if (idx >= 0 && window.WordGenerator.CIRCUITS[idx]) {
+        circuitLabelEl.textContent = window.WordGenerator.CIRCUITS[idx];
+      }
+    }
     if (homeKartPreviewBox) {
-      homeKartPreviewBox.classList.toggle("theme-alpine", sceneTheme === "alpine");
-      homeKartPreviewBox.classList.toggle("theme-valley", sceneTheme === "valley");
+      THEME_ORDER.forEach((t) => {
+        homeKartPreviewBox.classList.toggle(`theme-${t}`, sceneTheme === t);
+      });
     }
     if (garage3d && typeof garage3d.setTheme === "function") garage3d.setTheme(sceneTheme);
     if (race3d && typeof race3d.setTheme === "function") race3d.setTheme(sceneTheme);
@@ -928,6 +944,14 @@
       lastCountdownStep = -1;
 
       if (phaseChanged) {
+        // Auto-apply the room's randomly selected matchmaking 3D world for all racers!
+        if (window.WordGenerator.getThemeByCircuitIndex) {
+          const matchTheme = window.WordGenerator.getThemeByCircuitIndex(state.circuitIndex);
+          if (THEME_ORDER.includes(matchTheme)) {
+            sceneTheme = matchTheme;
+            syncThemeUI();
+          }
+        }
         trackScrollDist = 0;
         playerLaneX = 0;
         swerveLaneTarget = 0;

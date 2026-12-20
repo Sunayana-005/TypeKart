@@ -20,6 +20,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { Water } from "three/addons/objects/Water.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { createExtraThemeWorlds, getGarageThemeStyle } from "./themeWorlds3d.js";
 
 const MODEL_FILES = {
   // Playable Karts
@@ -110,9 +111,9 @@ function canUseWebGL() {
   }
 }
 
-function loadModel(key) {
+function loadModel(key, explicitUrl = null) {
   if (modelCache.has(key)) return Promise.resolve(modelCache.get(key));
-  const url = MODEL_FILES[key];
+  const url = typeof explicitUrl === "string" ? explicitUrl : MODEL_FILES[key];
   if (!url) return Promise.resolve(null);
   return new Promise((resolve) => {
     loader.load(
@@ -138,7 +139,7 @@ function loadModel(key) {
 
 function preloadAllModels() {
   if (!preloadPromise) {
-    preloadPromise = Promise.all(Object.keys(MODEL_FILES).map(loadModel));
+    preloadPromise = Promise.all(Object.keys(MODEL_FILES).map((k) => loadModel(k)));
   }
   return preloadPromise;
 }
@@ -163,8 +164,10 @@ function createCyberWindowTexture(accentHex, secondaryHex) {
     ctx.fillRect(0, y, c.width, 3);
   }
 
-  // Deterministic pseudo-random glowing window grid
-  let seed = (accentHex ^ (secondaryHex << 3)) >>> 0;
+  // Deterministic pseudo-random glowing window grid (parse CSS hex strings cleanly)
+  const aNum = parseInt(String(accentHex).replace("#", ""), 16) || 0x00f5ff;
+  const bNum = parseInt(String(secondaryHex).replace("#", ""), 16) || 0xff2a85;
+  let seed = (aNum ^ (bNum << 3)) >>> 0;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
@@ -964,14 +967,26 @@ function createGarage3D(containerEl) {
   scene.add(rim);
 
   function setTheme(themeName) {
+    const custom = getGarageThemeStyle(themeName);
+    if (custom) {
+      plinth.material.color.setHex(custom.plinth);
+      plinth.material.metalness = custom.metal;
+      plinth.material.roughness = custom.rough;
+      rimMat.color.setHex(custom.rim);
+      cyanRim.color.setHex(custom.c1);
+      magRim.color.setHex(custom.c2);
+      key.intensity = custom.key;
+      return;
+    }
     const isAlpine = themeName === "alpine";
-    plinth.material.color.setHex(isAlpine ? 0x3b3f47 : 0x161229);
-    plinth.material.metalness = isAlpine ? 0.15 : 0.7;
-    plinth.material.roughness = isAlpine ? 0.78 : 0.35;
-    rimMat.color.setHex(isAlpine ? 0x00a8e8 : NEON_CYAN);
-    cyanRim.color.setHex(isAlpine ? 0xffe4bc : NEON_CYAN);
-    magRim.color.setHex(isAlpine ? 0x8fb8e6 : NEON_MAGENTA);
-    key.intensity = isAlpine ? 1.85 : 1.2;
+    const isValley = themeName === "valley";
+    plinth.material.color.setHex(isValley ? 0x2f5e1e : isAlpine ? 0x3b3f47 : 0x161229);
+    plinth.material.metalness = isAlpine || isValley ? 0.15 : 0.7;
+    plinth.material.roughness = isAlpine || isValley ? 0.78 : 0.35;
+    rimMat.color.setHex(isValley ? 0x45c76c : isAlpine ? 0x00a8e8 : NEON_CYAN);
+    cyanRim.color.setHex(isAlpine || isValley ? 0xffe4bc : NEON_CYAN);
+    magRim.color.setHex(isAlpine || isValley ? 0x8fb8e6 : NEON_MAGENTA);
+    key.intensity = isAlpine || isValley ? 1.85 : 1.2;
   }
 
   const stageGroup = new THREE.Group();
@@ -1224,13 +1239,14 @@ function createRace3D(containerEl) {
   alpineHorizonGroup.visible = false;
   scene.add(alpineHorizonGroup);
 
-  // Infinite Scrolling Ground Plane (swaps texture between Synthwave Grid & Alpine Turf)
+  // Infinite Scrolling Ground Plane (MeshLambertMaterial receives real shadows from buildings & trees!)
   const gridTex = createSynthGridTexture();
   const alpineTurfTex = createAlpineTurfTexture();
-  const groundMat = new THREE.MeshBasicMaterial({ map: gridTex, color: 0xffffff });
+  const groundMat = new THREE.MeshLambertMaterial({ map: gridTex, color: 0xffffff });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(380, 380), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, -0.06, -90);
+  ground.receiveShadow = true;
   scene.add(ground);
 
   // Alpine Motorsport Shared Materials & Textures
@@ -1986,12 +2002,32 @@ function createRace3D(containerEl) {
   const rivalRigs = new Map();
   let scrollZ = 0;
 
+  // Wire all 6 custom Blender 5.3 PBR theme worlds with enhanced backgrounds!
+  const extraWorlds = createExtraThemeWorlds({
+    scene,
+    segments,
+    roadW,
+    SEG_LEN,
+    SEG_COUNT,
+    loadModel,
+    valleyWater,
+    ground,
+    groundMat,
+    hemi,
+    keyLight,
+    cyanBounce,
+    magBounce,
+    renderer,
+    bloomPass,
+    rjsTarmacTex
+  });
+
   function ensurePlayerRig(kartConfig) {
     const key = `${kartConfig.chassis}|${kartConfig.paint}|${kartConfig.hat}|${modelCache.has("realCar") ? "real" : "kart"}`;
     if (playerRig && playerRig.configKey === key) return;
     if (playerRig) scene.remove(playerRig.root);
     playerRig = createKartRig(kartConfig);
-    if (playerRig.ring) playerRig.ring.visible = currentTheme === "cyber";
+    if (playerRig.ring) playerRig.ring.visible = currentTheme === "cyber" || currentTheme === "orbital";
     scene.add(playerRig.root);
   }
 
@@ -2006,80 +2042,109 @@ function createRace3D(containerEl) {
   }
 
   function applyTheme(themeName) {
-    currentTheme = themeName === "alpine" ? "alpine" : themeName === "valley" ? "valley" : "cyber";
+    const isExtra = extraWorlds.isExtraTheme(themeName);
+    currentTheme = isExtra
+      ? themeName
+      : themeName === "alpine" ? "alpine" : themeName === "valley" ? "valley" : "cyber";
     const isAlpine = currentTheme === "alpine";
     const isValley = currentTheme === "valley";
     const isCyber = currentTheme === "cyber";
 
-    scene.background = isValley ? fogValley : isAlpine ? alpineSkyTex : cyberSkyTex;
-    scene.fog.density = isValley ? 0.0058 : isAlpine ? 0.0068 : 0.0115;
-    scene.fog.color.copy(isValley ? fogValley : isAlpine ? fogAlpine : fogCyber);
+    for (const g of cyberGroups) g.visible = isCyber;
+    for (const g of alpineGroups) g.visible = isAlpine;
+    for (const g of valleyGroups) g.visible = isValley;
 
     valleySkyMesh.visible = isValley;
     valleyHorizonGroup.visible = isValley;
-    if (valleyWater) valleyWater.visible = isValley;
     grassMesh.visible = isValley;
-
     sunGroup.visible = isCyber;
     alpineHorizonGroup.visible = isAlpine;
     flyerGroup.visible = isCyber;
     rainPoints.visible = isCyber;
 
-    if (isValley) {
-      groundMat.map = valleyMeadowTex;
-      groundMat.color.setHex(0xffffff);
-      ground.position.x = -175; // Grass valley on left, Water shader lake on right!
+    if (isExtra) {
+      extraWorlds.applyExtraTheme(currentTheme);
     } else {
-      groundMat.map = isAlpine ? alpineTurfTex : gridTex;
-      groundMat.color.setHex(0xffffff);
-      ground.position.x = 0;
-    }
-    groundMat.needsUpdate = true;
+      extraWorlds.hideAllExtraThemes();
+      ground.visible = true;
+      if (valleyWater) {
+        valleyWater.visible = isValley;
+        if (isValley) {
+          valleyWater.position.set(175, -0.35, -75);
+          valleyWater.material.uniforms.waterColor.value.setHex(0x001e0f);
+        }
+      }
 
-    // Exact Antonio-R1/racing-js lighting in Valley mode (Ambient 0.25 + strong high Directional 2.0)
-    if (isValley) {
-      hemi.color.setHex(0xd7e4f8);
-      hemi.groundColor.setHex(0x4c6b3a);
-      hemi.intensity = 0.55;
-      keyLight.color.setHex(0xfff9ee);
-      keyLight.intensity = 2.25;
-      keyLight.position.set(28, 34, -14);
-      cyanBounce.intensity = 0.0;
-      magBounce.intensity = 0.0;
-      scene.environmentIntensity = 0.85;
-      renderer.toneMappingExposure = 1.04;
-    } else {
-      hemi.color.setHex(isAlpine ? 0xeaf2fb : 0x8be9ff);
-      hemi.groundColor.setHex(isAlpine ? 0x7c765a : 0x3b1054);
-      hemi.intensity = isAlpine ? 1.15 : 1.3;
-      keyLight.color.setHex(isAlpine ? 0xffe6c2 : 0xffd6ec);
-      keyLight.intensity = isAlpine ? 2.15 : 1.55;
-      keyLight.position.set(isAlpine ? -26 : 10, isAlpine ? 15 : 22, isAlpine ? 12 : 18);
-      cyanBounce.intensity = isAlpine ? 0.15 : 0.55;
-      magBounce.intensity = isAlpine ? 0.1 : 0.6;
-      scene.environmentIntensity = isAlpine ? 0.72 : 0.65;
-      renderer.toneMappingExposure = isAlpine ? 0.96 : 1.12;
+      scene.background = isValley ? fogValley : isAlpine ? alpineSkyTex : cyberSkyTex;
+      scene.fog.density = isValley ? 0.0058 : isAlpine ? 0.0068 : 0.0115;
+      scene.fog.color.copy(isValley ? fogValley : isAlpine ? fogAlpine : fogCyber);
+
+      if (isValley) {
+        groundMat.map = valleyMeadowTex;
+        groundMat.color.setHex(0xffffff);
+        groundMat.emissive.setHex(0x000000);
+        groundMat.emissiveMap = null;
+        groundMat.emissiveIntensity = 0;
+        ground.position.x = -175;
+      } else {
+        groundMat.map = isAlpine ? alpineTurfTex : gridTex;
+        groundMat.color.setHex(0xffffff);
+        groundMat.emissive.setHex(isCyber ? 0xffffff : 0x000000);
+        groundMat.emissiveMap = isCyber ? gridTex : null;
+        groundMat.emissiveIntensity = isCyber ? 0.65 : 0;
+        ground.position.x = 0;
+      }
+      groundMat.needsUpdate = true;
+
+      if (isValley) {
+        hemi.color.setHex(0xd7e4f8);
+        hemi.groundColor.setHex(0x4c6b3a);
+        hemi.intensity = 0.55;
+        keyLight.color.setHex(0xfff9ee);
+        keyLight.intensity = 2.25;
+        keyLight.position.set(28, 34, -14);
+        cyanBounce.intensity = 0.0;
+        magBounce.intensity = 0.0;
+        scene.environmentIntensity = 0.85;
+        renderer.toneMappingExposure = 1.04;
+      } else {
+        hemi.color.setHex(isAlpine ? 0xeaf2fb : 0x8be9ff);
+        hemi.groundColor.setHex(isAlpine ? 0x7c765a : 0x3b1054);
+        hemi.intensity = isAlpine ? 1.15 : 1.3;
+        keyLight.color.setHex(isAlpine ? 0xffe6c2 : 0xffd6ec);
+        keyLight.intensity = isAlpine ? 2.15 : 1.55;
+        keyLight.position.set(isAlpine ? -26 : 10, isAlpine ? 15 : 22, isAlpine ? 12 : 18);
+        cyanBounce.color.setHex(NEON_CYAN);
+        magBounce.color.setHex(NEON_MAGENTA);
+        cyanBounce.intensity = isAlpine ? 0.15 : 0.55;
+        magBounce.intensity = isAlpine ? 0.1 : 0.6;
+        scene.environmentIntensity = isAlpine ? 0.72 : 0.65;
+        renderer.toneMappingExposure = isAlpine ? 0.96 : 1.12;
+      }
+
+      for (const seg of segments) {
+        const m = seg.userData.roadMesh.material;
+        m.map = isValley ? rjsTarmacTex : null;
+        m.roughness = isValley ? 0.82 : isAlpine ? 0.74 : 0.22;
+        m.metalness = isValley ? 0.05 : isAlpine ? 0.1 : 0.72;
+        m.envMapIntensity = isValley ? 0.22 : isAlpine ? 0.32 : 1.25;
+        m.needsUpdate = true;
+      }
     }
 
-    for (const g of cyberGroups) g.visible = isCyber;
-    for (const g of alpineGroups) g.visible = isAlpine;
-    for (const g of valleyGroups) g.visible = isValley;
-    for (const seg of segments) {
-      const m = seg.userData.roadMesh.material;
-      m.map = isValley ? rjsTarmacTex : null;
-      m.roughness = isValley ? 0.82 : isAlpine ? 0.74 : 0.22;
-      m.metalness = isValley ? 0.05 : isAlpine ? 0.1 : 0.72;
-      m.envMapIntensity = isValley ? 0.22 : isAlpine ? 0.32 : 1.25;
-      m.needsUpdate = true;
-    }
-
+    const extraFlame = extraWorlds.getFlameColors(currentTheme);
     const syncRigTheme = (rig) => {
       if (!rig) return;
       if (rig.flameMat && rig.outerMat) {
-        rig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
-        rig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+        if (extraFlame) {
+          rig.flameMat.color.setHex(extraFlame[0]);
+          rig.outerMat.color.setHex(extraFlame[1]);
+        } else {
+          rig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
+          rig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+        }
       }
-      if (rig.ring) rig.ring.visible = isCyber;
+      if (rig.ring) rig.ring.visible = isCyber || currentTheme === "orbital";
     };
     syncRigTheme(playerRig);
     for (const rig of rivalRigs.values()) syncRigTheme(rig);
@@ -2117,40 +2182,54 @@ function createRace3D(containerEl) {
     } = state;
 
     ensurePlayerRig(myKartConfig || { chassis: "street", paint: "vermilion", hat: "visor" });
+    const isExtra = extraWorlds.isExtraTheme(currentTheme);
     const isAlpine = currentTheme === "alpine";
     const isValley = currentTheme === "valley";
     const isCyber = currentTheme === "cyber";
+    const extraFlame = extraWorlds.getFlameColors(currentTheme);
     if (playerRig && playerRig.flameMat && playerRig.outerMat) {
-      playerRig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
-      playerRig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+      if (extraFlame) {
+        playerRig.flameMat.color.setHex(extraFlame[0]);
+        playerRig.outerMat.color.setHex(extraFlame[1]);
+      } else {
+        playerRig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
+        playerRig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+      }
     }
 
     // Reactive fog & bloom scaled cleanly per theme
     const isHit = myStatus === "spinout" || myStatus === "bomb" || myStatus === "reverse";
-    const targetFog = isValley
-      ? (isHit ? fogAlert : overdrive ? fogValleyOverdrive : fogValley)
-      : isAlpine
-        ? (isHit ? fogAlert : overdrive ? fogAlpineOverdrive : fogAlpine)
-        : (isHit ? fogAlert : overdrive ? fogOverdrive : fogCyber);
-    scene.fog.color.lerp(targetFog, 0.08);
-    if (bloomPass) {
-      bloomPass.strength = isValley
-        ? (overdrive ? 0.14 : 0.03)
-        : isAlpine
-          ? (overdrive ? 0.18 : myStatus === "boost" ? 0.08 : 0.04)
-          : (overdrive ? 0.88 : myStatus === "boost" ? 0.72 : 0.56);
-    }
-
     const speedRatio = Math.max(0.06, Math.min(1.5, mySpeedKmh / 138));
     const worldStep = speedRatio * dt * 38;
     scrollZ += worldStep;
     const curve = Math.sin(scrollZ * 0.022) * 0.72;
 
-    // Scroll ground texture & advance Antonio-R1/racing-js GLSL shaders!
-    gridTex.offset.y -= worldStep * 0.065;
-    alpineTurfTex.offset.y -= worldStep * 0.055;
+    if (isExtra) {
+      extraWorlds.updateExtraTheme(currentTheme, {
+        dt, timeSec, worldStep, speedRatio, curve, overdrive, isHit, fogAlert, myStatus
+      });
+    } else {
+      const targetFog = isValley
+        ? (isHit ? fogAlert : overdrive ? fogValleyOverdrive : fogValley)
+        : isAlpine
+          ? (isHit ? fogAlert : overdrive ? fogAlpineOverdrive : fogAlpine)
+          : (isHit ? fogAlert : overdrive ? fogOverdrive : fogCyber);
+      scene.fog.color.lerp(targetFog, 0.08);
+      if (bloomPass) {
+        bloomPass.strength = isValley
+          ? (overdrive ? 0.14 : 0.03)
+          : isAlpine
+            ? (overdrive ? 0.18 : myStatus === "boost" ? 0.08 : 0.04)
+            : (overdrive ? 0.88 : myStatus === "boost" ? 0.72 : 0.56);
+      }
+    }
+
+    // Lock ground plane texture scroll 1:1 to physical worldStep (+Z) so ground NEVER slips against buildings!
+    // PlaneGeometry(380, 380) rotated -PI/2 maps +Y UV -> -Z world; +Z travel requires offset.y += worldStep * repeat.y / 380.
+    gridTex.offset.y += (worldStep * gridTex.repeat.y) / 380;
+    alpineTurfTex.offset.y += (worldStep * alpineTurfTex.repeat.y) / 380;
     if (isValley) {
-      valleyMeadowTex.offset.y -= worldStep * 0.072;
+      valleyMeadowTex.offset.y += (worldStep * valleyMeadowTex.repeat.y) / 380;
       valleySkyUniforms.uTime.value = timeSec;
       grassUniforms.time.value = timeSec;
       grassUniforms.fogColor.value.copy(scene.fog.color);
@@ -2180,13 +2259,13 @@ function createRace3D(containerEl) {
       const depthFactor = Math.max(0, -seg.position.z / 100);
       seg.position.x = curve * depthFactor * depthFactor * 14;
 
-      const baseHex = isValley ? 0xffffff : isAlpine ? seg.userData.alpineColor : seg.userData.baseColor;
+      const baseHex = (isValley || isExtra) ? 0xffffff : isAlpine ? seg.userData.alpineColor : seg.userData.baseColor;
       const targetRoadHex = overdrive
         ? OVERDRIVE_BANDS[(seg.userData.index + Math.floor(timeSec * 6)) % OVERDRIVE_BANDS.length]
         : baseHex;
       seg.userData.roadMesh.material.color.setHex(targetRoadHex);
       seg.userData.roadMesh.material.emissive.setHex(overdrive ? targetRoadHex : 0x000000);
-      seg.userData.roadMesh.material.emissiveIntensity = overdrive ? (isCyber ? 0.35 : 0.16) : 0;
+      seg.userData.roadMesh.material.emissiveIntensity = overdrive ? (isCyber || currentTheme === "orbital" ? 0.35 : 0.16) : 0;
     }
 
     // Track horizon curve on distant ridges
@@ -2288,10 +2367,15 @@ function createRace3D(containerEl) {
         scene.add(rig.root);
         rivalRigs.set(rival.id, rig);
       }
-      if (rig.ring) rig.ring.visible = isCyber;
+      if (rig.ring) rig.ring.visible = isCyber || currentTheme === "orbital";
       if (rig.flameMat && rig.outerMat) {
-        rig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
-        rig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+        if (extraFlame) {
+          rig.flameMat.color.setHex(extraFlame[0]);
+          rig.outerMat.color.setHex(extraFlame[1]);
+        } else {
+          rig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
+          rig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+        }
       }
 
       const deltaM = (rival.distance || 0) - myDistance;
