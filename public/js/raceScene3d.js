@@ -740,7 +740,7 @@ function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", d
   const targetScale = status === "shrunk" ? 0.52 : 1.0;
   rig.root.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.15);
 
-  rig.bodyPivot.position.y = speedRatio > 0.08 ? Math.abs(Math.sin(timeSec * 22)) * 0.04 : 0;
+  rig.bodyPivot.position.y = speedRatio > 0.12 ? Math.sin(timeSec * 14) * 0.012 : 0;
   if (status === "spinout") {
     rig.bodyPivot.rotation.y += dt * 13;
     rig.bodyPivot.rotation.z = 0;
@@ -899,16 +899,68 @@ function createGarage3D(containerEl) {
 
   const surfaceY = GRASS_H - 0.14; // ~0.30
 
-  // --- C. Curved Asphalt Road Ribbon Sweeping Across the Island ---
+  // Compute exact 12-gon top rim vertices from grassBaseGeo so the road never pokes past the island edge
+  const rimVertMap = new Map();
+  for (let i = 0; i < gPos.count; i++) {
+    const x = gPos.getX(i);
+    const y = gPos.getY(i);
+    const z = gPos.getZ(i);
+    const r = Math.hypot(x, z);
+    if (y > 0 && r > TOP_RADIUS * 0.5) {
+      const a = (Math.atan2(z, x) + Math.PI * 2) % (Math.PI * 2);
+      const bin = Math.round(a / ((Math.PI * 2) / ISLAND_SIDES)) % ISLAND_SIDES;
+      if (!rimVertMap.has(bin)) rimVertMap.set(bin, { x, z, a });
+    }
+  }
+  const rimPoly = [...rimVertMap.values()].sort((p, q) => p.a - q.a);
+
+  function getIslandMaxRadius(x, z) {
+    const r = Math.hypot(x, z);
+    if (r < 0.001 || rimPoly.length < 3) return TOP_RADIUS * 0.85;
+    const dx = x / r;
+    const dz = z / r;
+    let bestT = TOP_RADIUS * 0.85;
+    let found = false;
+    for (let i = 0; i < rimPoly.length; i++) {
+      const a = rimPoly[i];
+      const b = rimPoly[(i + 1) % rimPoly.length];
+      const ex = b.x - a.x;
+      const ez = b.z - a.z;
+      const denom = dx * ez - dz * ex;
+      if (Math.abs(denom) < 1e-6) continue;
+      const t = (a.x * ez - a.z * ex) / denom;
+      const u = (a.x * dz - a.z * dx) / denom;
+      if (t > 0 && u >= -1e-4 && u <= 1.0001) {
+        if (!found || t < bestT) {
+          bestT = t;
+          found = true;
+        }
+      }
+    }
+    return bestT;
+  }
+
+  function clampToIslandRim(vec, margin = 0.22) {
+    const r = Math.hypot(vec.x, vec.z);
+    const maxR = Math.max(1.0, getIslandMaxRadius(vec.x, vec.z) - margin);
+    if (r > maxR && r > 0.001) {
+      const s = maxR / r;
+      vec.x *= s;
+      vec.z *= s;
+    }
+    return vec;
+  }
+
+  // --- C. Curved Asphalt Road Ribbon Sweeping Cleanly Inside the Island Rim ---
   const roadCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-6.2, surfaceY + 0.04, -2.5),
-    new THREE.Vector3(-3.3, surfaceY + 0.04, -0.35),
-    new THREE.Vector3(-0.35, surfaceY + 0.04, 1.55),
-    new THREE.Vector3(2.8, surfaceY + 0.04, 1.35),
-    new THREE.Vector3(6.2, surfaceY + 0.04, -0.15)
+    new THREE.Vector3(-5.25, surfaceY + 0.04, -1.95),
+    new THREE.Vector3(-2.9, surfaceY + 0.04, -0.3),
+    new THREE.Vector3(-0.3, surfaceY + 0.04, 1.35),
+    new THREE.Vector3(2.6, surfaceY + 0.04, 1.15),
+    new THREE.Vector3(5.35, surfaceY + 0.04, -0.15)
   ]);
 
-  function buildRoadStrip(curve, halfWidth, yOffset, segs) {
+  function buildRoadStrip(curve, halfWidth, yOffset, segs, rimMargin = 0.22) {
     const verts = [];
     const indices = [];
     for (let i = 0; i <= segs; i++) {
@@ -916,12 +968,12 @@ function createGarage3D(containerEl) {
       const pt = curve.getPointAt(t);
       const tan = curve.getTangentAt(t);
       const normal = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
-      const l = pt.clone().addScaledVector(normal, -halfWidth);
-      const r = pt.clone().addScaledVector(normal, halfWidth);
+      const l = clampToIslandRim(pt.clone().addScaledVector(normal, -halfWidth), rimMargin);
+      const r = clampToIslandRim(pt.clone().addScaledVector(normal, halfWidth), rimMargin);
       verts.push(l.x, yOffset, l.z, r.x, yOffset, r.z);
       if (i < segs) {
         const base = i * 2;
-        indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+        indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -931,25 +983,41 @@ function createGarage3D(containerEl) {
     return geo;
   }
 
-  const shoulderMat = new THREE.MeshStandardMaterial({ color: 0xbac2ca, roughness: 0.9, flatShading: true });
-  const shoulderMesh = new THREE.Mesh(buildRoadStrip(roadCurve, 1.38, surfaceY + 0.025, 34), shoulderMat);
+  const shoulderMat = new THREE.MeshStandardMaterial({
+    color: 0xbac2ca,
+    roughness: 0.85,
+    flatShading: true,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
+  });
+  const shoulderMesh = new THREE.Mesh(buildRoadStrip(roadCurve, 1.32, surfaceY + 0.06, 36, 0.22), shoulderMat);
   shoulderMesh.receiveShadow = true;
   islandGroup.add(shoulderMesh);
 
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x8d959e, roughness: 0.85, flatShading: true });
-  const roadMesh = new THREE.Mesh(buildRoadStrip(roadCurve, 1.18, surfaceY + 0.045, 34), roadMat);
+  const roadMat = new THREE.MeshStandardMaterial({
+    color: 0x8d959e,
+    roughness: 0.82,
+    flatShading: true,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
+  });
+  const roadMesh = new THREE.Mesh(buildRoadStrip(roadCurve, 1.1, surfaceY + 0.078, 36, 0.28), roadMat);
   roadMesh.receiveShadow = true;
   islandGroup.add(roadMesh);
 
   // Subtle dashed center line (visible & extra crisp in Cyber theme)
-  const dashMat = new THREE.MeshBasicMaterial({ color: 0xe6edf5, transparent: true, opacity: 0.65 });
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xe6edf5, transparent: true, opacity: 0.72 });
   const dashGroup = new THREE.Group();
   for (let i = 1; i < 10; i++) {
     const t = i / 10;
     const pt = roadCurve.getPointAt(t);
     const tan = roadCurve.getTangentAt(t);
     const dash = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.02, 0.56), dashMat);
-    dash.position.set(pt.x, surfaceY + 0.06, pt.z);
+    dash.position.set(pt.x, surfaceY + 0.095, pt.z);
     dash.rotation.y = Math.atan2(tan.x, tan.z);
     dashGroup.add(dash);
   }
@@ -1163,7 +1231,7 @@ function createGarage3D(containerEl) {
   const kartAnchor = new THREE.Group();
   const roadMidPt = roadCurve.getPointAt(0.5);
   const roadMidTan = roadCurve.getTangentAt(0.5);
-  kartAnchor.position.set(roadMidPt.x, surfaceY + 0.055, roadMidPt.z);
+  kartAnchor.position.set(roadMidPt.x, surfaceY + 0.082, roadMidPt.z);
   kartAnchor.rotation.y = Math.atan2(roadMidTan.x, roadMidTan.z);
   islandGroup.add(kartAnchor);
 
@@ -1181,7 +1249,7 @@ function createGarage3D(containerEl) {
 
   function setKart(config) {
     lastConfig = { ...config };
-    const keyStr = `${config.chassis}|${config.paint}|${config.hat}`;
+    const keyStr = `${config.chassis}|${config.paint}|${config.hat}|${modelCache.has("realCar") ? "real" : "kart"}`;
     if (currentRig && currentRig.configKey === keyStr) return;
     if (currentRig) kartAnchor.remove(currentRig.root);
     currentRig = createKartRig(config);
@@ -1249,19 +1317,19 @@ function createGarage3D(containerEl) {
     }
 
     islandGroup.rotation.y = dragYawOffset + Math.PI * 0.08;
-    islandGroup.position.y = Math.sin(timeSec * 1.15) * 0.16;
+    islandGroup.position.y = Math.sin(timeSec * 0.85) * 0.055;
 
     // Drift fluffy clouds gently around the sky
     for (const c of clouds) {
       const a = c.baseAngle + timeSec * c.speed;
       c.group.position.x = Math.cos(a) * c.radius;
       c.group.position.z = Math.sin(a) * c.radius;
-      c.group.position.y = c.baseY + Math.sin(timeSec * 0.9 + c.phase) * 0.18;
+      c.group.position.y = c.baseY + Math.sin(timeSec * 0.9 + c.phase) * 0.14;
       c.group.rotation.y = -a;
     }
 
     if (currentRig) {
-      animateKartRig(currentRig, { speedRatio: 0.25, steer: Math.sin(timeSec * 0.7) * 0.08, status: "normal", dt: 0.016, timeSec });
+      animateKartRig(currentRig, { speedRatio: 0.05, steer: Math.sin(timeSec * 0.6) * 0.05, status: "normal", dt: 0.016, timeSec });
     }
     renderer.render(scene, camera);
   }
@@ -2064,7 +2132,7 @@ function createRace3D(containerEl) {
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.08);
     camera.updateProjectionMatrix();
     camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerRig.root.position.x * 0.65, 0.1) + shake;
-    camera.position.y = 3.35 + Math.sin(timeSec * 14) * (speedRatio * 0.03) + shake * 0.4;
+    camera.position.y = 3.35 + Math.sin(timeSec * 10) * (speedRatio * 0.01) + shake * 0.4;
     camera.lookAt(playerRig.root.position.x * 0.4 + curve * 2.2, 1.8, -24);
 
     // Floating Neon Mystery / Mimic Box ahead of the player
@@ -2144,15 +2212,16 @@ function createRace3D(containerEl) {
       if (rig.root.visible && rig.root.position.z > -62) {
         const anchor = new THREE.Vector3(rig.root.position.x, rig.hatY + 1.05, rig.root.position.z);
         anchor.project(camera);
-        if (anchor.z < 1) {
+        if (anchor.z < 1 && Math.abs(anchor.x) <= 1.25 && anchor.y >= -1.1 && anchor.y <= 1.1) {
+          const padX = Math.min(58, width * 0.16);
           projectedLabels.push({
             id: rival.id,
             name: rival.name,
             paint: kCfg.paint,
             status: rival.status,
             distance: rival.distance,
-            x: (anchor.x * 0.5 + 0.5) * width,
-            y: (-anchor.y * 0.5 + 0.5) * height
+            x: THREE.MathUtils.clamp((anchor.x * 0.5 + 0.5) * width, padX, Math.max(padX, width - padX)),
+            y: THREE.MathUtils.clamp((-anchor.y * 0.5 + 0.5) * height, 48, Math.max(48, height - 48))
           });
         }
       }

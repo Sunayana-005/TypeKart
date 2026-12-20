@@ -88,6 +88,10 @@ io.on("connection", (socket) => {
     roomManager.handleStatusClear(io, socket);
   });
 
+  socket.on("room:leave", () => {
+    roomManager.handleLeaveRoom(io, socket);
+  });
+
   socket.on("disconnect", () => {
     roomManager.handleDisconnect(io, socket);
   });
