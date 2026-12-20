@@ -155,15 +155,19 @@
               <button class="cls-join-btn" type="submit">JOIN</button>
             </form>
           </div>
+
+          <!-- Primary Race Launch Buttons tucked cleanly directly below the telemetry menu -->
+          <div class="island-launch-bar cls-launch-stack">
+            <div class="island-cta-row">
+              <button id="quickPlayBtn" class="cls-cta cls-cta-primary" type="button"></button>
+              <button id="createRoomBtn" class="cls-cta cls-cta-secondary" type="button"></button>
+            </div>
+          </div>
         </aside>
 
-        <!-- Bottom-Right Race Launch Strip (leaves the rotating floating island unobstructed!) -->
-        <div class="island-launch-bar">
+        <!-- Subtle bottom-right orbit hint (leaves floating island completely unobstructed) -->
+        <div class="island-drag-bar">
           <div class="drag-hint">DRAG TO ORBIT</div>
-          <div class="island-cta-row">
-            <button id="quickPlayBtn" class="cls-cta cls-cta-primary" type="button"></button>
-            <button id="createRoomBtn" class="cls-cta cls-cta-secondary" type="button"></button>
-          </div>
         </div>
 
         <!-- Collapsible Telemetry-Style How To Play Drawer (hidden by default so landing stays clean) -->
@@ -315,6 +319,7 @@
               <button id="matchThemeToggleBtn" class="btn btn-chip hud-btn" type="button" title="Switch 3D World Theme (7 Worlds)">Cyber</button>
               <button id="matchRenderToggleBtn" class="btn btn-chip hud-btn" type="button" title="Toggle 3D / 2D renderer">3D</button>
               <button id="muteBtn" class="btn btn-icon hud-btn" type="button" aria-label="Toggle sound"></button>
+              <button id="exitMatchBtn" class="btn btn-chip btn-exit hud-btn" type="button" title="Exit race and return to garage">Exit</button>
             </div>
             <!-- Live Chaos / Power-Up Notification Toast -->
             <div id="chaosToast" class="chaos-toast hidden">
@@ -335,8 +340,9 @@
 
           <!-- Translucent Comic Floating Sentence Ribbon (Inline Big Timed Words + Fuse Bar!) -->
           <div id="wordsWrapper" class="words-wrapper" tabindex="0">
-            <div id="caret" class="caret"></div>
-            <div id="words" class="words"></div>
+            <div id="words" class="words">
+              <div id="caret" class="caret is-idle"></div>
+            </div>
             <div id="tapPromptOverlay" class="tap-overlay hidden">Tap here to open keyboard and drive</div>
           </div>
 
@@ -373,18 +379,11 @@
       </div>
     </main>
 
-    <!-- ==================== VIEW 4: PHOTO-FINISH PODIUM & SELF-DESTRUCT ==================== -->
+    <!-- ==================== VIEW 4: PHOTO-FINISH PODIUM ==================== -->
     <main id="view-results" class="view hidden">
       <section class="comic-card results-card">
-        <div class="self-destruct-bar">
-          <div class="sd-head">
-            <span class="sd-title-wrap">
-              <span id="sdIconSlot"></span>
-              <span>Session self-destructing from server RAM</span>
-            </span>
-            <strong id="selfDestructSeconds">15s</strong>
-          </div>
-          <div class="sd-track"><div id="selfDestructBarFill" class="sd-fill"></div></div>
+        <div class="results-timer-row">
+          <strong id="selfDestructSeconds" class="results-timer-pill" aria-label="Redirect timer">15s</strong>
         </div>
 
         <div class="awards-grid">
@@ -429,7 +428,6 @@
         </div>
 
         <div class="results-footer">
-          <span class="results-note">All scores, karts, and room state vanish from RAM at 0s.</span>
           <button id="returnHomeNowBtn" class="btn btn-outline" type="button">Back to Garage</button>
         </div>
       </section>

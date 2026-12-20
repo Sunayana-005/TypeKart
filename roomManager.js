@@ -694,6 +694,12 @@ function removePlayerFromRoom(io, socket, roomId) {
   broadcastRoomState(io, room);
 }
 
+function handleLeaveRoom(io, socket) {
+  if (socket.data.roomId) {
+    removePlayerFromRoom(io, socket, socket.data.roomId);
+  }
+}
+
 function handleDisconnect(io, socket) {
   if (socket.data.roomId) {
     removePlayerFromRoom(io, socket, socket.data.roomId);
@@ -713,6 +719,7 @@ module.exports = {
   handleGateClaim,
   handleBombPass,
   handleStatusClear,
+  handleLeaveRoom,
   handleDisconnect,
   getActiveRoomCount
 };

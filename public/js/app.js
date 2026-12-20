@@ -70,6 +70,7 @@
   const matchThemeToggleBtn = document.getElementById("matchThemeToggleBtn");
   const matchRenderToggleBtn = document.getElementById("matchRenderToggleBtn");
   const muteBtn = document.getElementById("muteBtn");
+  const exitMatchBtn = document.getElementById("exitMatchBtn");
   const race3dMount = document.getElementById("race3dMount");
   const raceCanvas = document.getElementById("raceCanvas");
   const raceCtx = raceCanvas.getContext("2d");
@@ -104,8 +105,10 @@
   // Hydrate all zero-emoji vector brand & UI icon slots once on load
   document.getElementById("homeLogoSlot").innerHTML = getFullLogoSvg(340);
   document.getElementById("lobbyLogoSlot").innerHTML = getCompactLogoSvg(34);
-  document.getElementById("shredIconSlot").innerHTML = getIconSvg("shredder", 54);
-  document.getElementById("sdIconSlot").innerHTML = getIconSvg("shredder", 20);
+  const shredIconSlotEl = document.getElementById("shredIconSlot");
+  if (shredIconSlotEl) shredIconSlotEl.innerHTML = getIconSvg("shredder", 54);
+  const sdIconSlotEl = document.getElementById("sdIconSlot");
+  if (sdIconSlotEl) sdIconSlotEl.innerHTML = getIconSvg("shredder", 20);
   document.getElementById("awardCrownIcon").innerHTML = getIconSvg("crown", 36);
   document.getElementById("awardShellIcon").innerHTML = getIconSvg("blue_shell", 36);
   document.getElementById("awardTrapIcon").innerHTML = getIconSvg("trap_victim", 36);
@@ -550,8 +553,40 @@
     socket.emit("room:start");
   });
 
+  function exitCurrentRoom(alertMsg = null) {
+    if (currentRoom) {
+      socket.emit("room:leave");
+    }
+    engine.stop();
+    const typingInputEl = document.getElementById("typingInput");
+    if (typingInputEl) typingInputEl.blur();
+    window.SoundEngine.stopOverdrivePulse();
+    clearInterval(clockInterval);
+    clearTimeout(inkTimeout);
+    clearTimeout(chaosToastTimer);
+    currentRoom = null;
+    lastPhase = null;
+    overtakeQuip = null;
+    overtakeQuipUntil = 0;
+
+    countdownOverlayEl.classList.add("hidden");
+    inkOverlayEl.classList.add("hidden");
+    chaosToastEl.classList.add("hidden");
+    overdrivePillEl.classList.add("hidden");
+    speedLinesOverlay.classList.remove("active");
+    if (rivalLabelsLayer) rivalLabelsLayer.innerHTML = "";
+
+    window.history.replaceState({}, "", "/");
+    showView("home");
+    if (alertMsg) {
+      showHomeAlert(alertMsg, true);
+    } else {
+      clearHomeAlert();
+    }
+  }
+
   leaveLobbyBtn.addEventListener("click", () => {
-    window.location.href = "/";
+    exitCurrentRoom();
   });
 
   const lobbyBackBtn = document.getElementById("lobbyBackBtn");
@@ -562,8 +597,17 @@
   }
 
   returnHomeNowBtn.addEventListener("click", () => {
-    window.location.href = "/";
+    exitCurrentRoom();
   });
+
+  if (exitMatchBtn) {
+    exitMatchBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+    });
+    exitMatchBtn.addEventListener("click", () => {
+      exitCurrentRoom("Exited race cleanly. Ready for your next run!");
+    });
+  }
 
   copyLinkBtn.addEventListener("click", async () => {
     const url = shareUrlInput.value;
@@ -977,9 +1021,13 @@
         matchTimerEl.textContent = formatClock(remainingMs);
         matchTimerEl.classList.toggle("urgent", remainingMs <= 15000);
       } else if (currentRoom.phase === "results") {
-        selfDestructSecondsEl.textContent = `${Math.ceil(remainingMs / 1000)}s`;
-        const pct = Math.max(0, Math.min(100, (remainingMs / resultsDurationMs) * 100));
-        selfDestructBarFillEl.style.width = `${pct}%`;
+        if (selfDestructSecondsEl) {
+          selfDestructSecondsEl.textContent = `${Math.ceil(remainingMs / 1000)}s`;
+        }
+        if (selfDestructBarFillEl) {
+          const pct = Math.max(0, Math.min(100, (remainingMs / resultsDurationMs) * 100));
+          selfDestructBarFillEl.style.width = `${pct}%`;
+        }
       }
     }, 100);
   }
@@ -1159,19 +1207,16 @@
 
   socket.on("room:destroy", () => {
     engine.stop();
+    window.SoundEngine.stopOverdrivePulse();
     clearInterval(clockInterval);
+    clearTimeout(inkTimeout);
+    clearTimeout(chaosToastTimer);
     currentRoom = null;
     lastPhase = null;
-
-    window.SoundEngine.playShredder();
-    shredOverlayEl.classList.remove("hidden");
-
-    setTimeout(() => {
-      shredOverlayEl.classList.add("hidden");
-      window.history.replaceState({}, "", "/");
-      showView("home");
-      showHomeAlert("Race room self-destructed. Zero bytes remain in server RAM.", true);
-    }, 750);
+    if (shredOverlayEl) shredOverlayEl.classList.add("hidden");
+    window.history.replaceState({}, "", "/");
+    clearHomeAlert();
+    showView("home");
   });
 
   socket.on("room:error", ({ message }) => {
