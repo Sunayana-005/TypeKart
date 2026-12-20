@@ -230,21 +230,37 @@ input[type="text"]:focus {
   width: 100%;
   min-height: 100vh;
   overflow: hidden;
-  /* Default Valley daylight sky gradient matching Image 1 */
+  /* Default daylight sky gradient */
   background: linear-gradient(180deg, #EBF6FF 0%, #D4ECFF 52%, #C0E2FF 100%);
   transition: background 420ms ease;
 }
 
-.island-stage.theme-valley {
-  background: linear-gradient(180deg, #EFF7FF 0%, #D7EDFF 54%, #C2E3FF 100%);
+.island-stage.theme-cyber {
+  background: radial-gradient(circle at 64% 48%, #261451 0%, #100926 55%, #070414 100%);
 }
 
-.island-stage.theme-alpine {
+.island-stage.theme-riviera {
+  background: linear-gradient(180deg, #87CEFA 0%, #C8ECFF 58%, #FFEFC8 100%);
+}
+
+.island-stage.theme-orbital {
+  background: radial-gradient(circle at 64% 48%, #23185c 0%, #070b24 62%, #02030e 100%);
+}
+
+.island-stage.theme-frost {
   background: linear-gradient(180deg, #D9E6F2 0%, #BBD0E4 55%, #DFCFC0 100%);
 }
 
-.island-stage.theme-cyber {
-  background: radial-gradient(circle at 64% 48%, #261451 0%, #100926 55%, #070414 100%);
+.island-stage.theme-haunted {
+  background: linear-gradient(180deg, #1b0d30 0%, #2e1a4a 60%, #1d4a3c 100%);
+}
+
+.island-stage.theme-corsair {
+  background: linear-gradient(180deg, #8FD8EE 0%, #C8F0FA 56%, #FFF1D0 100%);
+}
+
+.island-stage.theme-castle {
+  background: linear-gradient(180deg, #A9C2EB 0%, #F2C9A8 60%, #FFE4B5 100%);
 }
 
 .island-3d-mount {
@@ -392,17 +408,25 @@ button.cls-mini-chip:hover {
   color: rgba(20, 32, 52, 0.62);
 }
 
-/* Automatic light header when Cyber dark background is selected */
+/* Automatic light header when dark background themes are selected */
 .island-stage.theme-cyber .cls-eyebrow,
-.island-stage.theme-cyber .cls-subhead {
+.island-stage.theme-cyber .cls-subhead,
+.island-stage.theme-orbital .cls-eyebrow,
+.island-stage.theme-orbital .cls-subhead,
+.island-stage.theme-haunted .cls-eyebrow,
+.island-stage.theme-haunted .cls-subhead {
   color: rgba(226, 238, 255, 0.72);
 }
 
-.island-stage.theme-cyber .cls-big-num {
+.island-stage.theme-cyber .cls-big-num,
+.island-stage.theme-orbital .cls-big-num,
+.island-stage.theme-haunted .cls-big-num {
   color: #FFFFFF;
 }
 
-.island-stage.theme-cyber .cls-big-denom {
+.island-stage.theme-cyber .cls-big-denom,
+.island-stage.theme-orbital .cls-big-denom,
+.island-stage.theme-haunted .cls-big-denom {
   color: rgba(255, 255, 255, 0.52);
 }
 
@@ -674,7 +698,9 @@ input[type="text"].cls-code-input:focus {
   user-select: none;
 }
 
-.island-stage.theme-cyber .drag-hint {
+.island-stage.theme-cyber .drag-hint,
+.island-stage.theme-orbital .drag-hint,
+.island-stage.theme-haunted .drag-hint {
   color: rgba(226, 238, 255, 0.62);
 }
 

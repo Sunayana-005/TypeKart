@@ -20,8 +20,6 @@ function createRng(seed) {
 
 const CIRCUITS = [
   "Neo-Tokyo Synthwave Highway",
-  "Emerald Valley Lakeway",
-  "Alpine Motorsport Circuit",
   "Riviera Sunburst GP",
   "Orbital Starway",
   "Alpine Frost Circuit",
@@ -32,8 +30,6 @@ const CIRCUITS = [
 
 const THEME_KEYS = [
   "cyber",
-  "valley",
-  "alpine",
   "riviera",
   "orbital",
   "frost",

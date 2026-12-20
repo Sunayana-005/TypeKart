@@ -377,7 +377,7 @@ export function createExtraThemeWorlds(ctx) {
     roadW,
     SEG_LEN,
     loadModel,
-    valleyWater,
+    worldWater,
     ground,
     groundMat,
     hemi,
@@ -860,20 +860,20 @@ export function createExtraThemeWorlds(ctx) {
     for (const g of themeSegmentGroups[themeName]) g.visible = true;
 
     // Ground & Real Animated Water Integration (Riviera coastline & Corsair dual-side lagoon!)
-    if (valleyWater) {
+    if (worldWater) {
       if (themeName === "riviera") {
-        valleyWater.visible = true;
-        valleyWater.position.set(175, -0.32, -75);
-        valleyWater.material.uniforms.waterColor.value.setHex(0x006994);
+        worldWater.visible = true;
+        worldWater.position.set(175, -0.32, -75);
+        worldWater.material.uniforms.waterColor.value.setHex(0x006994);
         ground.position.x = -175;
         ground.visible = true;
       } else if (themeName === "corsair") {
-        valleyWater.visible = true;
-        valleyWater.position.set(0, -0.35, -75); // Sparkling ocean beneath BOTH sides of the wooden pier!
-        valleyWater.material.uniforms.waterColor.value.setHex(0x007c92);
+        worldWater.visible = true;
+        worldWater.position.set(0, -0.35, -75); // Sparkling ocean beneath BOTH sides of the wooden pier!
+        worldWater.material.uniforms.waterColor.value.setHex(0x007c92);
         ground.visible = false;
       } else {
-        valleyWater.visible = false;
+        worldWater.visible = false;
         ground.position.x = 0;
         ground.visible = true;
       }
@@ -977,8 +977,8 @@ export function createExtraThemeWorlds(ctx) {
     // Lock ground plane texture scroll 1:1 to physical worldStep (+Z) so ground matches buildings & road speed!
     const gTex = grounds[themeName];
     gTex.offset.y += (worldStep * gTex.repeat.y) / 380;
-    if ((themeName === "riviera" || themeName === "corsair") && valleyWater && valleyWater.material.uniforms.time) {
-      valleyWater.material.uniforms.time.value += dt * (themeName === "corsair" ? 0.95 : 0.65);
+    if ((themeName === "riviera" || themeName === "corsair") && worldWater && worldWater.material.uniforms.time) {
+      worldWater.material.uniforms.time.value += dt * (themeName === "corsair" ? 0.95 : 0.65);
     }
 
     // Track gentle horizon parallax + special animations

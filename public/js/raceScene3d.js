@@ -20,7 +20,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { Water } from "three/addons/objects/Water.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { createExtraThemeWorlds, getGarageThemeStyle } from "./themeWorlds3d.js";
+import { createExtraThemeWorlds } from "./themeWorlds3d.js";
 
 const MODEL_FILES = {
   // Playable Karts
@@ -44,8 +44,6 @@ const MODEL_FILES = {
   billboard: "/models/cyber/billboard.glb",
   speeder: "/models/cyber/speeder-a.glb",
   craftRacer: "/models/cyber/craft-racer.glb",
-  // Antonio-R1/racing-js Valley Shader Tree GLB
-  valleyTree: "/models/racingjs/tree.glb",
   // Real photorealistic sports car (Three.js official MIT Ferrari 458)
   realCar: "/models/realcars/ferrari.glb"
 };
@@ -66,7 +64,7 @@ const carContactShadowTex = (() => {
 })();
 const REAL_CAR_PAINT_HEX = {
   vermilion: 0xd41c1c,
-  cobalt: 0x2a69b5,   // Crisp BMW-inspired Laguna/Alpine motorsport blue!
+  cobalt: 0x2a69b5,   // Crisp motorsport blue!
   marigold: 0xe6a60c,
   emerald: 0x157d52,
   tangerine: 0xdc5814,
@@ -344,162 +342,6 @@ function createSynthGridTexture() {
   return tex;
 }
 
-// ==================== ALPINE GP (M / DRIVE INSPIRED) TEXTURES ====================
-
-function createAlpineSkyTexture() {
-  const c = document.createElement("canvas");
-  c.width = 1024;
-  c.height = 512;
-  const ctx = c.getContext("2d");
-
-  const grad = ctx.createLinearGradient(0, 0, 0, c.height);
-  grad.addColorStop(0.0, "#5c88b6");
-  grad.addColorStop(0.42, "#8db1d1");
-  grad.addColorStop(0.76, "#cdd4d8");
-  grad.addColorStop(0.92, "#ead7bf");
-  grad.addColorStop(1.0, "#f2c99d");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, c.width, c.height);
-
-  // Soft golden-hour sunlit cumulus clouds
-  let s = 9091;
-  const rand = () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-  for (let i = 0; i < 26; i++) {
-    const cx = rand() * c.width;
-    const cy = 170 + rand() * 210;
-    const rw = 46 + rand() * 110;
-    const rh = 12 + rand() * 26;
-    const cg = ctx.createRadialGradient(cx, cy - rh * 0.2, 4, cx, cy, rw);
-    cg.addColorStop(0, "rgba(255, 248, 236, 0.72)");
-    cg.addColorStop(0.55, "rgba(236, 224, 210, 0.34)");
-    cg.addColorStop(1, "rgba(236, 224, 210, 0)");
-    ctx.fillStyle = cg;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createAlpineTurfTexture() {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-
-  ctx.fillStyle = "#7e7856";
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Subtle mowed olive-sage speed bands for crisp daylight velocity feel
-  ctx.fillStyle = "rgba(92, 108, 68, 0.42)";
-  ctx.fillRect(0, 0, 256, 128);
-  ctx.fillStyle = "rgba(182, 160, 118, 0.14)";
-  for (let i = 0; i < 64; i++) {
-    ctx.fillRect((i * 47) % 256, (i * 29) % 256, 18, 3);
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(36, 28);
-  return tex;
-}
-
-function createMotorsportBannerTexture(title = "TYPEKART MOTORSPORT") {
-  const c = document.createElement("canvas");
-  c.width = 1024;
-  c.height = 160;
-  const ctx = c.getContext("2d");
-
-  ctx.fillStyle = "#16191f";
-  ctx.fillRect(0, 0, c.width, c.height);
-
-  // Iconic tricolor diagonal motorsport stripes on both ends
-  const drawStripes = (ox) => {
-    const colors = ["#00a8e8", "#1a3c8b", "#df2a2e"];
-    colors.forEach((col, i) => {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(ox + i * 28, 0);
-      ctx.lineTo(ox + i * 28 + 24, 0);
-      ctx.lineTo(ox + i * 28 - 10, c.height);
-      ctx.lineTo(ox + i * 28 - 34, c.height);
-      ctx.closePath();
-      ctx.fill();
-    });
-  };
-  drawStripes(44);
-  drawStripes(c.width - 110);
-
-  ctx.font = "italic 900 58px system-ui, -apple-system, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#f7f9fc";
-  ctx.fillText(title, c.width / 2, c.height / 2 + 2);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createChevronTexture() {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 128;
-  const ctx = c.getContext("2d");
-
-  ctx.fillStyle = "#15181e";
-  ctx.fillRect(0, 0, c.width, c.height);
-
-  ctx.fillStyle = "#f5f7fa";
-  for (let i = 0; i < 6; i++) {
-    const ox = 28 + i * 82;
-    ctx.beginPath();
-    ctx.moveTo(ox + 26, 12);
-    ctx.lineTo(ox + 56, 12);
-    ctx.lineTo(ox + 26, 64);
-    ctx.lineTo(ox + 56, 116);
-    ctx.lineTo(ox + 26, 116);
-    ctx.lineTo(ox - 4, 64);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createDistanceMarkerTexture(meters) {
-  const c = document.createElement("canvas");
-  c.width = 160;
-  c.height = 112;
-  const ctx = c.getContext("2d");
-
-  ctx.fillStyle = "#f5f7fa";
-  ctx.fillRect(0, 0, 160, 112);
-  ctx.strokeStyle = "#1b1e24";
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 152, 104);
-
-  ctx.font = "900 62px system-ui, -apple-system, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#17191f";
-  ctx.fillText(String(meters), 80, 58);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 // ==================== 3D KART RIGGING ====================
 
 function build3DHat(hatId, paintHex) {
@@ -765,7 +607,7 @@ function createKartRig(config = {}) {
     bodyPivot.add(fallback);
   }
 
-  // Glowing cyberpunk underglow rim (auto-hidden in realistic Valley / Alpine GP modes!)
+  // Glowing cyberpunk underglow rim (auto-hidden in non-neon themes)
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(1.02, 1.36, 28),
     new THREE.MeshBasicMaterial({
@@ -1115,8 +957,8 @@ function createGarage3D(containerEl) {
 
   // --- D. Cute Low-Poly Rounded Trees, Bushes, and Pebbles ---
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8c623c, roughness: 0.95, flatShading: true });
-  const leafPaletteValley = [0xa4e650, 0x8fd642, 0xb8f068, 0x77c43c];
-  const leafMats = leafPaletteValley.map(
+  const leafPaletteDefault = [0xa4e650, 0x8fd642, 0xb8f068, 0x77c43c];
+  const leafMats = leafPaletteDefault.map(
     (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0.0, flatShading: true })
   );
   const bushMat = new THREE.MeshStandardMaterial({ color: 0x88cf42, roughness: 0.9, flatShading: true });
@@ -1247,7 +1089,7 @@ function createGarage3D(containerEl) {
   }
 
   function setTheme(themeName) {
-    if (themeName === "alpine") {
+    if (themeName === "frost") {
       paintFacetedVertices(rockGeo, [0x7e838c, 0x676d77, 0x4f5661, 0x3f4652], -ROCK_DEPTH * 0.5, ROCK_DEPTH * 0.5, false);
       paintFacetedVertices(grassGeo, [0xdbe8d8, 0xbcd4c2, 0x9ec4ad, 0xeef5ef], -GRASS_H * 0.5, GRASS_H * 0.5, true);
       roadMat.color.setHex(0x5d6673);
@@ -1263,12 +1105,12 @@ function createGarage3D(containerEl) {
       sunKey.intensity = 2.0;
       skyRim.color.setHex(0x88b8ef);
       skyRim.intensity = 1.05;
-    } else if (themeName === "cyber") {
+    } else if (themeName === "cyber" || themeName === "orbital") {
       paintFacetedVertices(rockGeo, [0x2a2448, 0x201a3a, 0x17122c, 0x100b21], -ROCK_DEPTH * 0.5, ROCK_DEPTH * 0.5, false);
       paintFacetedVertices(grassGeo, [0x25405c, 0x1e3550, 0x2a4e6b, 0x192e46], -GRASS_H * 0.5, GRASS_H * 0.5, true);
       roadMat.color.setHex(0x1f2233);
       shoulderMat.color.setHex(0x00d9ff);
-      dashMat.color.setHex(0xff52c9);
+      dashMat.color.setHex(themeName === "orbital" ? 0xa855f7 : 0xff52c9);
       dashMat.opacity = 0.92;
       leafMats.forEach((m, i) => m.color.setHex([0x00b8d9, 0x5f59ff, 0x2cd4b2, 0x8b46ff][i]));
       bushMat.color.setHex(0x00a896);
@@ -1277,17 +1119,33 @@ function createGarage3D(containerEl) {
       hemi.groundColor.setHex(0x3a1868);
       sunKey.color.setHex(0xd4f7ff);
       sunKey.intensity = 1.65;
-      skyRim.color.setHex(NEON_MAGENTA);
+      skyRim.color.setHex(themeName === "orbital" ? 0xa855f7 : NEON_MAGENTA);
       skyRim.intensity = 1.35;
+    } else if (themeName === "haunted") {
+      paintFacetedVertices(rockGeo, [0x3b314a, 0x2d243b, 0x21192e, 0x151020], -ROCK_DEPTH * 0.5, ROCK_DEPTH * 0.5, false);
+      paintFacetedVertices(grassGeo, [0x3b594a, 0x2f483b, 0x456653, 0x263c31], -GRASS_H * 0.5, GRASS_H * 0.5, true);
+      roadMat.color.setHex(0x2d2838);
+      shoulderMat.color.setHex(0x6b5f7a);
+      dashMat.color.setHex(0x30f59e);
+      dashMat.opacity = 0.8;
+      leafMats.forEach((m, i) => m.color.setHex([0xd97324, 0x8c3a5a, 0x3b6e5c, 0xff9b38][i]));
+      bushMat.color.setHex(0x306350);
+      cloudMat.color.setHex(0x6f6285);
+      hemi.color.setHex(0xcab8ff);
+      hemi.groundColor.setHex(0x20382e);
+      sunKey.color.setHex(0xffd2a6);
+      sunKey.intensity = 1.35;
+      skyRim.color.setHex(0x30f59e);
+      skyRim.intensity = 1.0;
     } else {
-      // Default "valley": vibrant low-poly island matching Image 1!
+      // Sunlit low-poly island for Riviera, Corsair, and Castle themes
       paintFacetedVertices(rockGeo, [0xc4a57c, 0xa8875f, 0x8b6c48, 0x6f5336], -ROCK_DEPTH * 0.5, ROCK_DEPTH * 0.5, false);
       paintFacetedVertices(grassGeo, [0xbcf065, 0xa8e050, 0x99d643, 0xc9f473], -GRASS_H * 0.5, GRASS_H * 0.5, true);
-      roadMat.color.setHex(0x8c959f);
+      roadMat.color.setHex(themeName === "corsair" ? 0x966e46 : 0x8c959f);
       shoulderMat.color.setHex(0xc2cad1);
       dashMat.color.setHex(0xffffff);
       dashMat.opacity = 0.62;
-      leafMats.forEach((m, i) => m.color.setHex(leafPaletteValley[i]));
+      leafMats.forEach((m, i) => m.color.setHex(leafPaletteDefault[i]));
       bushMat.color.setHex(0x86cf42);
       cloudMat.color.setHex(0xffffff);
       hemi.color.setHex(0xf4fbff);
@@ -1299,7 +1157,7 @@ function createGarage3D(containerEl) {
     }
   }
 
-  setTheme("valley");
+  setTheme("cyber");
 
   // --- G. Player Kart Mounted Right on the Curved Road ---
   const kartAnchor = new THREE.Group();
@@ -1438,94 +1296,15 @@ function createRace3D(containerEl) {
   containerEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  let currentTheme = "cyber"; // "cyber" | "alpine" | "valley"
+  let currentTheme = "cyber";
   const cyberSkyTex = createCyberSkyTexture();
-  const alpineSkyTex = createAlpineSkyTexture();
   const fogCyber = new THREE.Color(0x0c0521);
   const fogOverdrive = new THREE.Color(0x3a0730);
   const fogAlert = new THREE.Color(0x450516);
-  const fogAlpine = new THREE.Color(0xd5c9b8);
-  const fogAlpineOverdrive = new THREE.Color(0xe6a76e);
-  const fogValley = new THREE.Color(0x9db3d8); // Exact Antonio-R1/racing-js sky-blue fog
-  const fogValleyOverdrive = new THREE.Color(0xe8c48d);
   scene.background = cyberSkyTex;
   scene.fog = new THREE.FogExp2(fogCyber.getHex(), 0.0115);
 
-  // Exact Antonio-R1/racing-js Atmospheric GLSL Sky Dome & Sun Halo Shader
-  const valleySunDir = new THREE.Vector3(5000, 3000, -2500).normalize();
-  const valleySkyUniforms = {
-    sunPosition: { value: valleySunDir.clone().multiplyScalar(5000) },
-    uTime: { value: 0 }
-  };
-  const valleySkyMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(195, 24, 16),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      fog: false,
-      depthWrite: false,
-      uniforms: valleySkyUniforms,
-      vertexShader: `
-        varying vec3 vWorldPosition;
-        void main () {
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
-        }`,
-      fragmentShader: `
-        varying vec3 vWorldPosition;
-        uniform vec3 sunPosition;
-        uniform float uTime;
-
-        float hash21(vec2 p) {
-          p = fract(p * vec2(123.34, 456.21));
-          p += dot(p, p + 45.32);
-          return fract(p.x * p.y);
-        }
-        float vnoise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          float a = hash21(i);
-          float b = hash21(i + vec2(1.0, 0.0));
-          float c = hash21(i + vec2(0.0, 1.0));
-          float d = hash21(i + vec2(1.0, 1.0));
-          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-        }
-        void main () {
-          vec3 dir = normalize(vWorldPosition - cameraPosition);
-          vec3 sunDir = normalize(sunPosition);
-          // Exact racing-js sky blue base: vec4(69/255, 69/255, 1.0) blended smoothly into horizon fog
-          vec3 baseSky = vec3(69.0/255.0, 92.0/255.0, 1.0);
-          vec3 horizonCol = vec3(0.616, 0.702, 0.847); // 0x9db3d8
-          vec3 col = mix(horizonCol, baseSky, smoothstep(0.0, 0.55, max(0.0, dir.y)));
-
-          // 5-octave procedural fBm drifting clouds matching sky.js
-          if (dir.y > 0.02) {
-            vec2 uv = dir.xz / (dir.y + 0.18) * 1.4 + vec2(uTime * 0.025, 0.0);
-            float f = 0.0;
-            float amp = 0.5;
-            float freq = 1.0;
-            for (int i = 0; i < 5; i++) {
-              f += abs(vnoise(uv * freq) * 2.0 - 1.0) * amp;
-              freq *= 2.0;
-              amp *= 0.5;
-            }
-            float cloudMask = smoothstep(0.28, 0.78, f) * smoothstep(0.02, 0.25, dir.y);
-            col = mix(col, vec3(0.97, 0.98, 1.0), cloudMask * 0.68);
-          }
-
-          // Exact sun disc & atmospheric halo from racing-js sky.js
-          float cosSun = dot(dir, sunDir);
-          float tmp = smoothstep(0.975, 1.0, cosSun);
-          float sun = smoothstep(0.9990, 1.0, cosSun);
-          col.r += sun + 0.25 * tmp;
-          col.g += sun + 0.25 * tmp;
-          col.b -= 0.5 * sun + 0.25 * tmp;
-          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-        }`
-    })
-  );
-  valleySkyMesh.visible = false;
-  scene.add(valleySkyMesh);
+  const worldSunDir = new THREE.Vector3(5000, 3000, -2500).normalize();
 
   // Real IBL Environment reflections (gives cars glossy clearcoat sky reflections & sheen on wet asphalt!)
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -1602,27 +1381,8 @@ function createRace3D(containerEl) {
   sunGroup.position.set(0, 22, -138);
   scene.add(sunGroup);
 
-  // Distant rolling Alpine mountain foothills (smooth rounded ridges matching M / DRIVE)
-  const alpineHorizonGroup = new THREE.Group();
-  const mtnMatFar = new THREE.MeshLambertMaterial({ color: 0x4c5856 });
-  const mtnMatNear = new THREE.MeshLambertMaterial({ color: 0x5d6854 });
-  for (let i = 0; i < 11; i++) {
-    const rad = 36 + (i % 3) * 14;
-    const h = 16 + (i % 4) * 5;
-    const ridge = new THREE.Mesh(
-      new THREE.SphereGeometry(rad, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-      i % 2 === 0 ? mtnMatFar : mtnMatNear
-    );
-    ridge.scale.set(1.45, h / rad, 0.55);
-    ridge.position.set(-150 + i * 30, -2, -138 - (i % 2) * 18);
-    alpineHorizonGroup.add(ridge);
-  }
-  alpineHorizonGroup.visible = false;
-  scene.add(alpineHorizonGroup);
-
   // Infinite Scrolling Ground Plane (MeshLambertMaterial receives real shadows from buildings & trees!)
   const gridTex = createSynthGridTexture();
-  const alpineTurfTex = createAlpineTurfTexture();
   const groundMat = new THREE.MeshLambertMaterial({ map: gridTex, color: 0xffffff });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(380, 380), groundMat);
   ground.rotation.x = -Math.PI / 2;
@@ -1630,25 +1390,9 @@ function createRace3D(containerEl) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // Alpine Motorsport Shared Materials & Textures
-  const motorsportBannerTex = createMotorsportBannerTexture("TYPEKART MOTORSPORT");
-  const chevronTex = createChevronTexture();
-  const marker50Tex = createDistanceMarkerTexture(50);
-  const marker100Tex = createDistanceMarkerTexture(100);
-  const armcoMat = new THREE.MeshStandardMaterial({ color: 0xcbd2db, roughness: 0.42, metalness: 0.55 });
-  const steelPostMat = new THREE.MeshStandardMaterial({ color: 0x555c66, roughness: 0.6, metalness: 0.4 });
-  const alpineCurbRed = new THREE.MeshLambertMaterial({ color: 0xd92f2b });
-  const alpineCurbWhite = new THREE.MeshLambertMaterial({ color: 0xf4f5f7 });
-  const alpineTrunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4632 });
-  const alpineLeafMatA = new THREE.MeshLambertMaterial({ color: 0x4f633b });
-  const alpineLeafMatB = new THREE.MeshLambertMaterial({ color: 0x627343 });
-  const gantryDarkMat = new THREE.MeshStandardMaterial({ color: 0x191c22, roughness: 0.5, metalness: 0.4 });
-  const alpineGroups = [];
   const cyberGroups = [];
-  const valleyGroups = [];
-  const valleyTreeSlots = [];
 
-  // --- ANTONIO-R1/RACING-JS VALLEY SCENERY, TEXTURES & SHADERS ---
+  // Shared road & water assets (used by Riviera GP & Corsair Lagoon themes)
   const texLoader = new THREE.TextureLoader();
   // Seamless photorealistic fine-grain motorsport asphalt CanvasTexture (zero blotchy seams!)
   const rjsTarmacTex = (() => {
@@ -1703,201 +1447,28 @@ function createRace3D(containerEl) {
     return tex;
   })();
 
-  // Seamless natural sunlit meadow grass texture for the left valley floor
-  const valleyMeadowTex = (() => {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#3c6825";
-    ctx.fillRect(0, 0, 256, 256);
-
-    let s = 4421;
-    const rand = () => {
-      s = (s * 1664525 + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
-    for (let i = 0; i < 6500; i++) {
-      const x = Math.floor(rand() * 256);
-      const y = Math.floor(rand() * 256);
-      const tone = rand();
-      ctx.fillStyle = tone > 0.66
-        ? "rgba(96, 134, 48, 0.36)"
-        : tone > 0.33
-          ? "rgba(44, 82, 26, 0.36)"
-          : "rgba(116, 138, 60, 0.25)";
-      ctx.fillRect(x, y, 2, 4);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(28, 28);
-    return tex;
-  })();
-
-  const valleyGravelMat = new THREE.MeshLambertMaterial({ color: 0x8a6f4d, side: THREE.DoubleSide });
-  const valleyShoulderMat = new THREE.MeshLambertMaterial({ color: 0x6a5d4a, side: THREE.DoubleSide });
-  const valleyGrassBaseMat = new THREE.MeshLambertMaterial({ color: 0x2f5e1e });
-  const valleyHillMat = new THREE.MeshLambertMaterial({ color: 0x356920 });
-  const valleyHouseWalls = [0xeae3d2, 0xd8c6a8, 0xcfd6de, 0xe5c1b3];
-  const valleyRoofColors = [0x9e3b2e, 0x4b5563, 0x8a5233];
-
-  // Official Three.js Water Shader (exact params from racing-js race_world.js)
-  let valleyWater = null;
+  // Official Three.js Water Shader (used by Riviera coastline & Corsair lagoon)
+  let worldWater = null;
   try {
     const waterNormals = texLoader.load("/models/racingjs/waternormals.jpg", (t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
     });
-    valleyWater = new Water(new THREE.PlaneGeometry(340, 280), {
+    worldWater = new Water(new THREE.PlaneGeometry(340, 280), {
       textureWidth: 512,
       textureHeight: 512,
       waterNormals,
       waterColor: 0x001e0f,
       sunColor: 0xffffff,
-      sunDirection: valleySunDir.clone(),
+      sunDirection: worldSunDir.clone(),
       distortionScale: 3.7,
       fog: true
     });
-    valleyWater.rotation.x = -Math.PI / 2;
-    valleyWater.position.set(175, -0.35, -75); // Scenic river/lake flanking right side of highway
-    valleyWater.visible = false;
-    scene.add(valleyWater);
+    worldWater.rotation.x = -Math.PI / 2;
+    worldWater.position.set(175, -0.35, -75);
+    worldWater.visible = false;
+    scene.add(worldWater);
   } catch (_err) {
-    valleyWater = null;
-  }
-
-  // Lush rolling green valley hills (left side + far horizon) matching racing-js
-  const valleyHorizonGroup = new THREE.Group();
-  for (let i = 0; i < 14; i++) {
-    const rad = 32 + (i % 4) * 12;
-    const h = 18 + (i % 3) * 10;
-    const hill = new THREE.Mesh(
-      new THREE.SphereGeometry(rad, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-      valleyHillMat
-    );
-    hill.scale.set(1.5, h / rad, 0.72);
-    hill.position.set(-155 + i * 24, -1.5, -138 - (i % 2) * 16);
-    valleyHorizonGroup.add(hill);
-  }
-  valleyHorizonGroup.visible = false;
-  scene.add(valleyHorizonGroup);
-
-  // Exact Wind-Swaying Grass Blade Shader (from Antonio-R1/racing-js scenery.js!)
-  const grassUniforms = {
-    time: { value: 0 },
-    fadeDistance: { value: 68 },
-    fogColor: { value: new THREE.Color(0x9db3d8) },
-    fogNear: { value: 28 },
-    fogFar: { value: 145 },
-    colorBase: { value: new THREE.Color(0.16, 0.31, 0.09) },
-    colorTip1: { value: new THREE.Color(0.28, 0.44, 0.14) },
-    colorTip2: { value: new THREE.Color(0.36, 0.50, 0.18) }
-  };
-  const bladeGeo = new THREE.BufferGeometry();
-  const bladeVerts = new Float32Array([
-    -0.09, 0.0, 0.0,   0.09, 0.0, 0.0,   0.0, 0.68, 0.0,
-     0.0, 0.0, -0.09,  0.0, 0.0, 0.09,   0.0, 0.56, 0.0
-  ]);
-  const bladeBend = new Float32Array([0, 0, 1, 0, 0, 1]);
-  bladeGeo.setAttribute("position", new THREE.BufferAttribute(bladeVerts, 3));
-  bladeGeo.setAttribute("bend", new THREE.BufferAttribute(bladeBend, 1));
-  bladeGeo.computeVertexNormals();
-
-  const grassMat = new THREE.ShaderMaterial({
-    uniforms: grassUniforms,
-    side: THREE.DoubleSide,
-    vertexShader: `
-      uniform float time;
-      uniform float fadeDistance;
-      uniform vec3 colorBase;
-      uniform vec3 colorTip1;
-      uniform vec3 colorTip2;
-      attribute float bend;
-      varying vec3 vColor;
-      varying float vFogDepth;
-      void main () {
-        vec4 origin = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        float camDist = distance(origin.xyz, cameraPosition);
-        float fade = 1.0 - smoothstep(0.55 * fadeDistance, fadeDistance, camDist);
-        vec4 worldPos = modelMatrix * instanceMatrix * vec4(position * fade, 1.0);
-        float phase = 0.35 * origin.x + 0.45 * origin.z;
-        float gust = 0.6 + 0.4 * sin(0.4 * time + 0.03 * origin.x + 0.05 * origin.z);
-        float swayX = sin(1.7 * time + phase) + 0.4 * sin(3.9 * time + 1.7 * phase);
-        float swayZ = 0.8 * sin(1.4 * time + 1.3 * phase + 1.0);
-        float amp = 0.16 * bend * fade * gust;
-        worldPos.x += amp * (swayX + 0.5);
-        worldPos.z += amp * (swayZ + 0.3);
-        vec4 mvPos = viewMatrix * worldPos;
-        gl_Position = projectionMatrix * mvPos;
-        vFogDepth = -mvPos.z;
-        float h = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
-        vColor = mix(colorBase, mix(colorTip1, colorTip2, h), 0.25 + 0.75 * bend);
-      }`,
-    fragmentShader: `
-      uniform vec3 fogColor;
-      uniform float fogNear;
-      uniform float fogFar;
-      varying vec3 vColor;
-      varying float vFogDepth;
-      void main () {
-        float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
-        gl_FragColor = vec4(mix(vColor, fogColor, fogFactor), 1.0);
-      }`
-  });
-
-  const GRASS_COUNT = 520;
-  const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, GRASS_COUNT);
-  const grassSeeds = [];
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < GRASS_COUNT; i++) {
-    // Keep swaying grass blades on the LEFT green meadow bank (lake is on the right!)
-    const gx = -(10.2 + Math.random() * 26);
-    const gz = 14 - Math.random() * 110;
-    const gs = 0.55 + Math.random() * 0.65;
-    grassSeeds.push({ x: gx, z: gz, s: gs, r: Math.random() * Math.PI });
-    dummy.position.set(gx, 0, gz);
-    dummy.rotation.y = grassSeeds[i].r;
-    dummy.scale.setScalar(gs);
-    dummy.updateMatrix();
-    grassMesh.setMatrixAt(i, dummy.matrix);
-  }
-  grassMesh.instanceMatrix.needsUpdate = true;
-  grassMesh.visible = false;
-  scene.add(grassMesh);
-
-  function buildValleyHouse(idx) {
-    const g = new THREE.Group();
-    const w = 4.2 + (idx % 3) * 1.1;
-    const h = 3.2 + (idx % 2) * 1.3;
-    const d = 4.5;
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshLambertMaterial({ color: valleyHouseWalls[idx % valleyHouseWalls.length] })
-    );
-    body.position.y = h / 2;
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(Math.max(w, d) * 0.76, 2.2, 4),
-      new THREE.MeshLambertMaterial({ color: valleyRoofColors[idx % valleyRoofColors.length] })
-    );
-    roof.rotation.y = Math.PI / 4;
-    roof.position.y = h + 1.05;
-    g.add(body, roof);
-    return g;
-  }
-
-  function buildAlpineTree(scale = 1.0) {
-    const t = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 2.2, 6), alpineTrunkMat);
-    trunk.position.y = 1.1;
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9, 1), alpineLeafMatA);
-    crown.scale.set(1.15, 0.85, 1.15);
-    crown.position.y = 3.1;
-    const sub = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 0), alpineLeafMatB);
-    sub.position.set(1.1, 2.7, 0.4);
-    t.add(trunk, crown, sub);
-    t.scale.setScalar(scale);
-    return t;
+    worldWater = null;
   }
 
   // Shared Neon Window Materials for real downloaded Kenney Skyscraper GLBs!
@@ -1967,7 +1538,7 @@ function createRace3D(containerEl) {
     const seg = new THREE.Group();
     const isAlt = i % 2 === 0;
 
-    // Wet reflective dark asphalt deck (switches material in Alpine GP mode)
+    // Wet reflective dark asphalt deck
     const roadMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(roadW, SEG_LEN + 0.08),
       (isAlt ? asphaltMatA : asphaltMatB).clone()
@@ -1977,48 +1548,8 @@ function createRace3D(containerEl) {
     seg.add(roadMesh);
 
     const segCyber = new THREE.Group();
-    const segAlpine = new THREE.Group();
-    const segValley = new THREE.Group();
-    seg.add(segCyber, segAlpine, segValley);
+    seg.add(segCyber);
     cyberGroups.push(segCyber);
-    alpineGroups.push(segAlpine);
-    valleyGroups.push(segValley);
-
-    // --- ANTONIO-R1/RACING-JS VALLEY SEGMENT PROPS ---
-    [-1, 1].forEach((side) => {
-      // Seamless overlapping gravel shoulder & embankment (zero notch gaps between segments!)
-      const gravel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, SEG_LEN + 0.45), valleyGravelMat);
-      gravel.position.set(side * (roadW / 2 + 1.05), 0.01, 0);
-      gravel.receiveShadow = true;
-      segValley.add(gravel);
-
-      const emb = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, SEG_LEN + 0.45), valleyShoulderMat);
-      emb.position.set(side * (roadW / 2 + 2.85), -0.06, 0);
-      emb.rotation.z = side * -0.16;
-      segValley.add(emb);
-    });
-
-    // Real racing-js tree.glb mount points on left green bank & lakeside margin
-    if (i % 2 === 0) {
-      const tSlotL = new THREE.Group();
-      tSlotL.position.set(-(roadW / 2 + 7.5 + (i % 4) * 4.5), 0, 0);
-      segValley.add(tSlotL);
-      valleyTreeSlots.push({ group: tSlotL, scale: 0.9 + (i % 3) * 0.35, rot: i * 1.3 });
-    }
-    if (i % 4 === 1) {
-      // Keep shoreline edge trees off the water surface (on the narrow right bank)
-      const tSlotR = new THREE.Group();
-      tSlotR.position.set(roadW / 2 + 2.9, 0, 0);
-      segValley.add(tSlotR);
-      valleyTreeSlots.push({ group: tSlotR, scale: 0.78 + (i % 2) * 0.2, rot: i * 2.1 });
-    }
-    // Village houses on the left valley bank matching scenery.js
-    if (i % 8 === 3) {
-      const house = buildValleyHouse(i);
-      house.position.set(-(roadW / 2 + 18 + (i % 3) * 4), 0, 0);
-      house.rotation.y = 0.25;
-      segValley.add(house);
-    }
 
     // --- CYBERPUNK SEGMENT PROPS ---
     const curbMat = isAlt ? railCyanMat : railMagMat;
@@ -2032,7 +1563,7 @@ function createRace3D(containerEl) {
       segCyber.add(shoulder);
     });
 
-    // Crisp dashed lane dividers (shared across both themes)
+    // Crisp dashed lane dividers (shared across all themes)
     if (isAlt) {
       [-2.35, 2.35].forEach((lx) => {
         const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.2, SEG_LEN * 0.56), laneGlowMat);
@@ -2040,84 +1571,6 @@ function createRace3D(containerEl) {
         dash.position.set(lx, 0.02, 0);
         seg.add(dash);
       });
-    }
-
-    // --- ALPINE GP (M / DRIVE) SEGMENT PROPS ---
-    [-1, 1].forEach((side) => {
-      // Crisp motorsport white track edge line
-      const edgeLine = new THREE.Mesh(new THREE.PlaneGeometry(0.24, SEG_LEN + 0.05), alpineCurbWhite);
-      edgeLine.rotation.x = -Math.PI / 2;
-      edgeLine.position.set(side * (roadW / 2 - 0.35), 0.015, 0);
-      segAlpine.add(edgeLine);
-
-      // Thin alternating red/white motorsport apex curb
-      const aCurb = new THREE.Mesh(
-        new THREE.BoxGeometry(0.72, 0.09, SEG_LEN),
-        isAlt ? alpineCurbRed : alpineCurbWhite
-      );
-      aCurb.position.set(side * (roadW / 2 + 0.36), 0.045, 0);
-      segAlpine.add(aCurb);
-
-      // Double-bar Armco steel guardrail + fence posts
-      const railBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, SEG_LEN + 0.08), armcoMat);
-      railBar.position.set(side * (roadW / 2 + 2.2), 0.72, 0);
-      segAlpine.add(railBar);
-
-      if (isAlt) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.05, 0.16), steelPostMat);
-        post.position.set(side * (roadW / 2 + 2.25), 0.52, 0);
-        segAlpine.add(post);
-      }
-
-      // Clustered Alpine trees outside the circuit guardrails
-      if (i % 2 === 0) {
-        const tree = buildAlpineTree(0.9 + ((i + (side > 0 ? 1 : 0)) % 3) * 0.25);
-        tree.position.set(side * (roadW / 2 + 12 + (i % 4) * 5.2), 0, 0);
-        segAlpine.add(tree);
-      }
-      if (i % 3 === 1) {
-        const farTree = buildAlpineTree(1.25 + (i % 2) * 0.35);
-        farTree.position.set(side * (roadW / 2 + 28 + (i % 3) * 6.5), 0, 0);
-        segAlpine.add(farTree);
-      }
-    });
-
-    // Black/White <<< Chevron Corner Board every 6 segments
-    if (i % 6 === 2) {
-      const side = i % 12 === 2 ? -1 : 1;
-      const chevBoard = new THREE.Mesh(
-        new THREE.BoxGeometry(5.6, 1.25, 0.18),
-        new THREE.MeshBasicMaterial({ map: chevronTex })
-      );
-      chevBoard.position.set(side * (roadW / 2 + 2.9), 1.95, 0);
-      chevBoard.rotation.y = side < 0 ? 0.38 : -0.38;
-      segAlpine.add(chevBoard);
-    }
-
-    // Crisp 50 / 100 Distance Marker Boards on right shoulder
-    if (i % 8 === 4) {
-      const markerTex = i % 16 === 4 ? marker100Tex : marker50Tex;
-      const marker = new THREE.Mesh(
-        new THREE.BoxGeometry(1.4, 0.98, 0.12),
-        new THREE.MeshBasicMaterial({ map: markerTex })
-      );
-      marker.position.set(roadW / 2 + 2.95, 1.5, 0);
-      segAlpine.add(marker);
-    }
-
-    // Sleek Motorsport Overhead Banner Gantry every 10 segments
-    if (i % 10 === 5) {
-      [-1, 1].forEach((side) => {
-        const gPost = new THREE.Mesh(new THREE.BoxGeometry(0.45, 6.8, 0.45), gantryDarkMat);
-        gPost.position.set(side * (roadW / 2 + 2.1), 3.4, 0);
-        segAlpine.add(gPost);
-      });
-      const gBanner = new THREE.Mesh(
-        new THREE.BoxGeometry(roadW + 4.8, 1.65, 0.42),
-        new THREE.MeshBasicMaterial({ map: motorsportBannerTex })
-      );
-      gBanner.position.set(0, 6.45, 0);
-      segAlpine.add(gBanner);
     }
 
     // Skyscraper GLB mount points (wide central canyon so the synthwave sun glows unobstructed!)
@@ -2191,8 +1644,7 @@ function createRace3D(containerEl) {
     seg.userData = {
       index: i,
       roadMesh,
-      baseColor: isAlt ? 0x262b42 : 0x1f2438,
-      alpineColor: isAlt ? 0x525761 : 0x484d57
+      baseColor: isAlt ? 0x262b42 : 0x1f2438
     };
     scene.add(seg);
     segments.push(seg);
@@ -2344,21 +1796,6 @@ function createRace3D(containerEl) {
       });
       flyer.group.add(ship);
     });
-
-    // 6. Antonio-R1/racing-js real tree.glb models for Valley Shader theme
-    const vTreeTpl = modelCache.get("valleyTree");
-    if (vTreeTpl) {
-      valleyTreeSlots.forEach((slot) => {
-        const tree = vTreeTpl.clone(true);
-        const box = new THREE.Box3().setFromObject(tree);
-        const h = Math.max(0.1, box.max.y - box.min.y);
-        tree.scale.setScalar((7.2 * slot.scale) / h);
-        const fitted = new THREE.Box3().setFromObject(tree);
-        tree.position.y = -fitted.min.y;
-        tree.rotation.y = slot.rot;
-        slot.group.add(tree);
-      });
-    }
   });
 
   // Floating 3D Neon Mystery / Cursed Mimic Cube ahead of the player
@@ -2391,7 +1828,7 @@ function createRace3D(containerEl) {
     SEG_LEN,
     SEG_COUNT,
     loadModel,
-    valleyWater,
+    worldWater,
     ground,
     groundMat,
     hemi,
@@ -2424,22 +1861,12 @@ function createRace3D(containerEl) {
 
   function applyTheme(themeName) {
     const isExtra = extraWorlds.isExtraTheme(themeName);
-    currentTheme = isExtra
-      ? themeName
-      : themeName === "alpine" ? "alpine" : themeName === "valley" ? "valley" : "cyber";
-    const isAlpine = currentTheme === "alpine";
-    const isValley = currentTheme === "valley";
+    currentTheme = isExtra ? themeName : "cyber";
     const isCyber = currentTheme === "cyber";
 
     for (const g of cyberGroups) g.visible = isCyber;
-    for (const g of alpineGroups) g.visible = isAlpine;
-    for (const g of valleyGroups) g.visible = isValley;
 
-    valleySkyMesh.visible = isValley;
-    valleyHorizonGroup.visible = isValley;
-    grassMesh.visible = isValley;
     sunGroup.visible = isCyber;
-    alpineHorizonGroup.visible = isAlpine;
     flyerGroup.visible = isCyber;
     rainPoints.visible = isCyber;
 
@@ -2448,67 +1875,39 @@ function createRace3D(containerEl) {
     } else {
       extraWorlds.hideAllExtraThemes();
       ground.visible = true;
-      if (valleyWater) {
-        valleyWater.visible = isValley;
-        if (isValley) {
-          valleyWater.position.set(175, -0.35, -75);
-          valleyWater.material.uniforms.waterColor.value.setHex(0x001e0f);
-        }
-      }
+      if (worldWater) worldWater.visible = false;
 
-      scene.background = isValley ? fogValley : isAlpine ? alpineSkyTex : cyberSkyTex;
-      scene.fog.density = isValley ? 0.0058 : isAlpine ? 0.0068 : 0.0115;
-      scene.fog.color.copy(isValley ? fogValley : isAlpine ? fogAlpine : fogCyber);
+      scene.background = cyberSkyTex;
+      scene.fog.density = 0.0115;
+      scene.fog.color.copy(fogCyber);
 
-      if (isValley) {
-        groundMat.map = valleyMeadowTex;
-        groundMat.color.setHex(0xffffff);
-        groundMat.emissive.setHex(0x000000);
-        groundMat.emissiveMap = null;
-        groundMat.emissiveIntensity = 0;
-        ground.position.x = -175;
-      } else {
-        groundMat.map = isAlpine ? alpineTurfTex : gridTex;
-        groundMat.color.setHex(0xffffff);
-        groundMat.emissive.setHex(isCyber ? 0xffffff : 0x000000);
-        groundMat.emissiveMap = isCyber ? gridTex : null;
-        groundMat.emissiveIntensity = isCyber ? 0.65 : 0;
-        ground.position.x = 0;
-      }
+      groundMat.map = gridTex;
+      groundMat.color.setHex(0xffffff);
+      groundMat.emissive.setHex(0xffffff);
+      groundMat.emissiveMap = gridTex;
+      groundMat.emissiveIntensity = 0.65;
+      ground.position.x = 0;
       groundMat.needsUpdate = true;
 
-      if (isValley) {
-        hemi.color.setHex(0xd7e4f8);
-        hemi.groundColor.setHex(0x4c6b3a);
-        hemi.intensity = 0.55;
-        keyLight.color.setHex(0xfff9ee);
-        keyLight.intensity = 2.25;
-        keyLight.position.set(28, 34, -14);
-        cyanBounce.intensity = 0.0;
-        magBounce.intensity = 0.0;
-        scene.environmentIntensity = 0.85;
-        renderer.toneMappingExposure = 1.04;
-      } else {
-        hemi.color.setHex(isAlpine ? 0xeaf2fb : 0x8be9ff);
-        hemi.groundColor.setHex(isAlpine ? 0x7c765a : 0x3b1054);
-        hemi.intensity = isAlpine ? 1.15 : 1.3;
-        keyLight.color.setHex(isAlpine ? 0xffe6c2 : 0xffd6ec);
-        keyLight.intensity = isAlpine ? 2.15 : 1.55;
-        keyLight.position.set(isAlpine ? -26 : 10, isAlpine ? 15 : 22, isAlpine ? 12 : 18);
-        cyanBounce.color.setHex(NEON_CYAN);
-        magBounce.color.setHex(NEON_MAGENTA);
-        cyanBounce.intensity = isAlpine ? 0.15 : 0.55;
-        magBounce.intensity = isAlpine ? 0.1 : 0.6;
-        scene.environmentIntensity = isAlpine ? 0.72 : 0.65;
-        renderer.toneMappingExposure = isAlpine ? 0.96 : 1.12;
-      }
+      hemi.color.setHex(0x8be9ff);
+      hemi.groundColor.setHex(0x3b1054);
+      hemi.intensity = 1.3;
+      keyLight.color.setHex(0xffd6ec);
+      keyLight.intensity = 1.55;
+      keyLight.position.set(10, 22, 18);
+      cyanBounce.color.setHex(NEON_CYAN);
+      magBounce.color.setHex(NEON_MAGENTA);
+      cyanBounce.intensity = 0.55;
+      magBounce.intensity = 0.6;
+      scene.environmentIntensity = 0.65;
+      renderer.toneMappingExposure = 1.12;
 
       for (const seg of segments) {
         const m = seg.userData.roadMesh.material;
-        m.map = isValley ? rjsTarmacTex : null;
-        m.roughness = isValley ? 0.82 : isAlpine ? 0.74 : 0.22;
-        m.metalness = isValley ? 0.05 : isAlpine ? 0.1 : 0.72;
-        m.envMapIntensity = isValley ? 0.22 : isAlpine ? 0.32 : 1.25;
+        m.map = null;
+        m.roughness = 0.22;
+        m.metalness = 0.72;
+        m.envMapIntensity = 1.25;
         m.needsUpdate = true;
       }
     }
@@ -2521,8 +1920,8 @@ function createRace3D(containerEl) {
           rig.flameMat.color.setHex(extraFlame[0]);
           rig.outerMat.color.setHex(extraFlame[1]);
         } else {
-          rig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
-          rig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+          rig.flameMat.color.setHex(0x00f5ff);
+          rig.outerMat.color.setHex(0xff2a85);
         }
       }
       if (rig.ring) rig.ring.visible = isCyber || currentTheme === "orbital";
@@ -2564,8 +1963,6 @@ function createRace3D(containerEl) {
 
     ensurePlayerRig(myKartConfig || { chassis: "street", paint: "vermilion", hat: "visor" });
     const isExtra = extraWorlds.isExtraTheme(currentTheme);
-    const isAlpine = currentTheme === "alpine";
-    const isValley = currentTheme === "valley";
     const isCyber = currentTheme === "cyber";
     const extraFlame = extraWorlds.getFlameColors(currentTheme);
     if (playerRig && playerRig.flameMat && playerRig.outerMat) {
@@ -2573,8 +1970,8 @@ function createRace3D(containerEl) {
         playerRig.flameMat.color.setHex(extraFlame[0]);
         playerRig.outerMat.color.setHex(extraFlame[1]);
       } else {
-        playerRig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
-        playerRig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+        playerRig.flameMat.color.setHex(0x00f5ff);
+        playerRig.outerMat.color.setHex(0xff2a85);
       }
     }
 
@@ -2590,46 +1987,16 @@ function createRace3D(containerEl) {
         dt, timeSec, worldStep, speedRatio, curve, overdrive, isHit, fogAlert, myStatus
       });
     } else {
-      const targetFog = isValley
-        ? (isHit ? fogAlert : overdrive ? fogValleyOverdrive : fogValley)
-        : isAlpine
-          ? (isHit ? fogAlert : overdrive ? fogAlpineOverdrive : fogAlpine)
-          : (isHit ? fogAlert : overdrive ? fogOverdrive : fogCyber);
+      const targetFog = isHit ? fogAlert : overdrive ? fogOverdrive : fogCyber;
       scene.fog.color.lerp(targetFog, 0.08);
       if (bloomPass) {
-        bloomPass.strength = isValley
-          ? (overdrive ? 0.14 : 0.03)
-          : isAlpine
-            ? (overdrive ? 0.18 : myStatus === "boost" ? 0.08 : 0.04)
-            : (overdrive ? 0.88 : myStatus === "boost" ? 0.72 : 0.56);
+        bloomPass.strength = overdrive ? 0.88 : myStatus === "boost" ? 0.72 : 0.56;
       }
     }
 
     // Lock ground plane texture scroll 1:1 to physical worldStep (+Z) so ground NEVER slips against buildings!
     // PlaneGeometry(380, 380) rotated -PI/2 maps +Y UV -> -Z world; +Z travel requires offset.y += worldStep * repeat.y / 380.
     gridTex.offset.y += (worldStep * gridTex.repeat.y) / 380;
-    alpineTurfTex.offset.y += (worldStep * alpineTurfTex.repeat.y) / 380;
-    if (isValley) {
-      valleyMeadowTex.offset.y += (worldStep * valleyMeadowTex.repeat.y) / 380;
-      valleySkyUniforms.uTime.value = timeSec;
-      grassUniforms.time.value = timeSec;
-      grassUniforms.fogColor.value.copy(scene.fog.color);
-      if (valleyWater && valleyWater.material && valleyWater.material.uniforms.time) {
-        valleyWater.material.uniforms.time.value += dt * 0.75;
-      }
-      // Recycle instanced grass tufts along the scrolling valley banks
-      for (let i = 0; i < GRASS_COUNT; i++) {
-        const gs = grassSeeds[i];
-        gs.z += worldStep;
-        if (gs.z > 16) gs.z -= 115;
-        dummy.position.set(gs.x, 0, gs.z);
-        dummy.rotation.y = gs.r;
-        dummy.scale.setScalar(gs.s);
-        dummy.updateMatrix();
-        grassMesh.setMatrixAt(i, dummy.matrix);
-      }
-      grassMesh.instanceMatrix.needsUpdate = true;
-    }
 
     // Advance endless treadmill road segments
     for (const seg of segments) {
@@ -2640,7 +2007,7 @@ function createRace3D(containerEl) {
       const depthFactor = Math.max(0, -seg.position.z / 100);
       seg.position.x = curve * depthFactor * depthFactor * 14;
 
-      const baseHex = (isValley || isExtra) ? 0xffffff : isAlpine ? seg.userData.alpineColor : seg.userData.baseColor;
+      const baseHex = isExtra ? 0xffffff : seg.userData.baseColor;
       const targetRoadHex = overdrive
         ? OVERDRIVE_BANDS[(seg.userData.index + Math.floor(timeSec * 6)) % OVERDRIVE_BANDS.length]
         : baseHex;
@@ -2648,10 +2015,6 @@ function createRace3D(containerEl) {
       seg.userData.roadMesh.material.emissive.setHex(overdrive ? targetRoadHex : 0x000000);
       seg.userData.roadMesh.material.emissiveIntensity = overdrive ? (isCyber || currentTheme === "orbital" ? 0.35 : 0.16) : 0;
     }
-
-    // Track horizon curve on distant ridges
-    alpineHorizonGroup.position.x = curve * 16;
-    valleyHorizonGroup.position.x = curve * 14;
 
     // Pulse overhead cyber arch neon strips!
     neonStripMats.forEach((m, idx) => {
@@ -2754,8 +2117,8 @@ function createRace3D(containerEl) {
           rig.flameMat.color.setHex(extraFlame[0]);
           rig.outerMat.color.setHex(extraFlame[1]);
         } else {
-          rig.flameMat.color.setHex(isCyber ? 0x00f5ff : isValley ? 0xfff0aa : 0xe8fbff);
-          rig.outerMat.color.setHex(isCyber ? 0xff2a85 : isValley ? 0xff7b29 : 0x00a8e8);
+          rig.flameMat.color.setHex(0x00f5ff);
+          rig.outerMat.color.setHex(0xff2a85);
         }
       }
 

@@ -133,13 +133,11 @@
   let webglAvailable = false;
   let use3DMode = false;
   const THEME_ORDER = [
-    "cyber", "valley", "alpine",
+    "cyber",
     "riviera", "orbital", "frost", "haunted", "corsair", "castle"
   ];
   const THEME_LABELS = {
     cyber:   { long: "Cyberpunk", short: "Cyber" },
-    valley:  { long: "Valley Lake", short: "Valley" },
-    alpine:  { long: "Alpine GP", short: "Alpine" },
     riviera: { long: "Riviera GP", short: "Riviera" },
     orbital: { long: "Orbital Star", short: "Orbital" },
     frost:   { long: "Alpine Frost", short: "Frost" },
@@ -150,9 +148,9 @@
   let sceneTheme = (() => {
     try {
       const saved = localStorage.getItem("typekart_theme");
-      return THEME_ORDER.includes(saved) ? saved : "valley";
+      return THEME_ORDER.includes(saved) ? saved : "cyber";
     } catch (_err) {
-      return "valley";
+      return "cyber";
     }
   })();
   let garage3d = null;
