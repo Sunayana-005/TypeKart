@@ -2244,12 +2244,108 @@ function createRace3D(containerEl) {
   };
 }
 
+// ==================== 3. WAITING ROOM 3D FLOATING CLOUDS ====================
+
+function createLobbyClouds3D(containerEl) {
+  if (!containerEl || !canUseWebGL()) return null;
+
+  const initW = containerEl.clientWidth || window.innerWidth;
+  const initH = containerEl.clientHeight || window.innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setSize(initW, initH);
+  containerEl.innerHTML = "";
+  containerEl.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, initW / Math.max(1, initH), 0.1, 80);
+  camera.position.set(0, 0, 18);
+  camera.lookAt(0, 0, 0);
+
+  // Matching soft daylight lighting from the landing page floating island
+  const hemi = new THREE.HemisphereLight(0xf8fcff, 0x99c6eb, 1.45);
+  const sun = new THREE.DirectionalLight(0xfff9ed, 1.55);
+  sun.position.set(8, 12, 10);
+  const rim = new THREE.DirectionalLight(0x9bd2ff, 0.7);
+  rim.position.set(-10, -4, 6);
+  scene.add(hemi, sun, rim);
+
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.92,
+    metalness: 0.0,
+    flatShading: true
+  });
+
+  const clouds = [];
+  function spawnCloud(x, y, z, scale, speed, phase) {
+    const g = new THREE.Group();
+    const parts = [
+      [0, 0, 0, 0.72],
+      [-0.64, -0.1, 0.06, 0.48],
+      [0.64, -0.08, -0.04, 0.52],
+      [0.2, 0.3, 0.05, 0.44],
+      [-0.22, 0.24, -0.08, 0.38]
+    ];
+    parts.forEach(([ox, oy, oz, r]) => {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), cloudMat);
+      puff.position.set(ox, oy, oz);
+      puff.scale.set(1.18, 0.82, 0.92);
+      g.add(puff);
+    });
+    g.scale.setScalar(scale);
+    g.position.set(x, y, z);
+    scene.add(g);
+    clouds.push({ group: g, x, y, z, scale, speed, phase });
+  }
+
+  // Spread 7 crisp low-poly clouds across the upper/mid sky
+  spawnCloud(-11.5, 4.4, -2.5, 1.15, 0.42, 0.2);
+  spawnCloud(-4.2, 5.1, -4.5, 0.88, 0.32, 1.5);
+  spawnCloud(5.8, 4.8, -3.0, 1.25, 0.38, 2.7);
+  spawnCloud(12.2, 2.8, -5.0, 0.95, 0.28, 3.9);
+  spawnCloud(-9.0, 0.9, -6.5, 0.92, 0.24, 5.1);
+  spawnCloud(2.0, 1.8, -7.2, 0.82, 0.22, 0.9);
+  spawnCloud(-1.2, 4.0, -1.8, 0.72, 0.48, 4.2);
+
+  let lastTs = null;
+  function render(timeSec) {
+    const w = containerEl.clientWidth || window.innerWidth;
+    const h = containerEl.clientHeight || window.innerHeight;
+    if (renderer.domElement.width !== Math.round(w * renderer.getPixelRatio()) ||
+        renderer.domElement.height !== Math.round(h * renderer.getPixelRatio())) {
+      camera.aspect = w / Math.max(1, h);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    const dt = lastTs === null ? 0.016 : Math.min(0.05, Math.max(0.001, timeSec - lastTs));
+    lastTs = timeSec;
+    const wrapX = Math.max(16, (w / Math.max(1, h)) * 10.5);
+
+    for (const c of clouds) {
+      c.x += c.speed * dt;
+      if (c.x > wrapX) c.x = -wrapX;
+      c.group.position.x = c.x;
+      c.group.position.y = c.y + Math.sin(timeSec * 0.85 + c.phase) * 0.24;
+      c.group.rotation.y = Math.sin(timeSec * 0.22 + c.phase) * 0.28;
+      c.group.rotation.z = Math.cos(timeSec * 0.3 + c.phase) * 0.04;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  return { render };
+}
+
 preloadAllModels();
 
 window.TypeKart3D = {
   canUseWebGL,
   preloadAllModels,
   createGarage3D,
+  createLobbyClouds3D,
   createRace3D
 };
 window.dispatchEvent(new Event("typekart3d:ready"));

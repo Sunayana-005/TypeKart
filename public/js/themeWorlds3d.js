@@ -245,25 +245,36 @@ function makeIcyRoadTexture() {
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#42566e";
+  // Deep slate-blue packed winter tarmac so shadows and festive lights pop cleanly
+  ctx.fillStyle = "#2b3b52";
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle frost glaze streaks along driving lanes
-  const gL = ctx.createLinearGradient(0, 0, 95, 0);
-  gL.addColorStop(0, "rgba(232, 245, 255, 0.72)");
-  gL.addColorStop(1, "rgba(232, 245, 255, 0)");
+  // Subtle gritty tire-track contrast bands
+  ctx.fillStyle = "rgba(18, 26, 38, 0.35)";
+  ctx.fillRect(108, 0, 96, 512);
+  ctx.fillRect(308, 0, 96, 512);
+
+  // Soft snowbank edges (cooler blue-tinted so never blown-out pure white)
+  const gL = ctx.createLinearGradient(0, 0, 74, 0);
+  gL.addColorStop(0, "rgba(168, 204, 236, 0.65)");
+  gL.addColorStop(1, "rgba(168, 204, 236, 0)");
   ctx.fillStyle = gL;
-  ctx.fillRect(0, 0, 95, 512);
+  ctx.fillRect(0, 0, 74, 512);
 
-  const gR = ctx.createLinearGradient(417, 0, 512, 0);
-  gR.addColorStop(0, "rgba(232, 245, 255, 0)");
-  gR.addColorStop(1, "rgba(232, 245, 255, 0.72)");
+  const gR = ctx.createLinearGradient(438, 0, 512, 0);
+  gR.addColorStop(0, "rgba(168, 204, 236, 0)");
+  gR.addColorStop(1, "rgba(168, 204, 236, 0.65)");
   ctx.fillStyle = gR;
-  ctx.fillRect(417, 0, 95, 512);
+  ctx.fillRect(438, 0, 74, 512);
 
-  ctx.fillStyle = "rgba(186, 230, 253, 0.24)";
-  for (let i = 0; i < 24; i++) {
-    ctx.fillRect(85 + ((i * 53) % 330), (i * 41) % 512, 4, 68);
+  // Subtle crisp lane dashes & delicate frost flecks
+  ctx.fillStyle = "rgba(218, 236, 252, 0.42)";
+  for (let y = 24; y < 512; y += 128) {
+    ctx.fillRect(252, y, 8, 56);
+  }
+  ctx.fillStyle = "rgba(160, 210, 245, 0.14)";
+  for (let i = 0; i < 28; i++) {
+    ctx.fillRect(80 + ((i * 53) % 350), (i * 41) % 512, 3, 52);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -314,25 +325,95 @@ function makeAuroraTexture() {
   c.height = 256;
   const ctx = c.getContext("2d");
 
+  // Soft vertical aurora fade
   const g = ctx.createLinearGradient(0, 0, 0, 256);
   g.addColorStop(0.0, "rgba(56, 189, 248, 0)");
-  g.addColorStop(0.28, "rgba(168, 85, 247, 0.45)");
-  g.addColorStop(0.62, "rgba(45, 212, 191, 0.72)");
-  g.addColorStop(0.85, "rgba(74, 222, 128, 0.58)");
+  g.addColorStop(0.28, "rgba(139, 92, 246, 0.28)");
+  g.addColorStop(0.58, "rgba(45, 212, 191, 0.42)");
+  g.addColorStop(0.8, "rgba(74, 222, 128, 0.28)");
   g.addColorStop(1.0, "rgba(74, 222, 128, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 256);
 
-  // Vertical curtain light shafts
-  for (let i = 0; i < 36; i++) {
-    const x = (i / 36) * 512;
-    const w = 5 + (i % 4) * 4;
-    ctx.fillStyle = i % 2 === 0 ? "rgba(186, 255, 232, 0.25)" : "rgba(196, 181, 253, 0.18)";
-    ctx.fillRect(x, 24, w, 195);
+  // Delicate vertical curtain rays
+  for (let i = 0; i < 42; i++) {
+    const x = (i / 42) * 512;
+    const w = 4 + (i % 3) * 4;
+    const rg = ctx.createLinearGradient(x, 0, x, 256);
+    rg.addColorStop(0, "rgba(186, 255, 232, 0)");
+    rg.addColorStop(0.55, i % 2 === 0 ? "rgba(167, 243, 208, 0.22)" : "rgba(196, 181, 253, 0.14)");
+    rg.addColorStop(1, "rgba(186, 255, 232, 0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(x, 0, w, 256);
+  }
+
+  // Feather BOTH left and right edges to zero opacity so there are no harsh rectangular cutoffs!
+  ctx.globalCompositeOperation = "destination-in";
+  const maskH = ctx.createLinearGradient(0, 0, 512, 0);
+  maskH.addColorStop(0.0, "rgba(255, 255, 255, 0)");
+  maskH.addColorStop(0.18, "rgba(255, 255, 255, 0.85)");
+  maskH.addColorStop(0.5, "rgba(255, 255, 255, 1)");
+  maskH.addColorStop(0.82, "rgba(255, 255, 255, 0.85)");
+  maskH.addColorStop(1.0, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = maskH;
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.globalCompositeOperation = "source-over";
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+function makeCandyCaneTexture() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f2f6fb";
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = "#dc2626";
+  ctx.lineWidth = 20;
+  for (let i = -128; i < 256; i += 44) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + 128, 128);
+    ctx.stroke();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 2.2);
+  return tex;
+}
+
+function makeWinterMoonTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  const halo = ctx.createRadialGradient(128, 128, 48, 128, 128, 126);
+  halo.addColorStop(0.0, "rgba(244, 249, 255, 0.98)");
+  halo.addColorStop(0.45, "rgba(204, 228, 255, 0.42)");
+  halo.addColorStop(1.0, "rgba(120, 175, 255, 0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.fillStyle = "#f2f7ff";
+  ctx.beginPath();
+  ctx.arc(128, 128, 52, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(155, 180, 212, 0.28)";
+  [[112, 114, 10], [142, 138, 13], [128, 152, 7]].forEach(([x, y, r]) => {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -400,8 +481,8 @@ export function createExtraThemeWorlds(ctx) {
       { stars: 360, nebula: true, seed: 202 }
     ),
     frost: makeSkyTexture(
-      [[0, "#0a1936"], [0.45, "#163864"], [0.8, "#3e78a8"], [1.0, "#a9d9f5"]],
-      { stars: 160, clouds: 10, cloudColor: "rgba(220, 242, 255, 0.32)", seed: 303 }
+      [[0, "#020614"], [0.38, "#061129"], [0.74, "#0d2244"], [1.0, "#19355c"]],
+      { stars: 340, clouds: 8, cloudColor: "rgba(110, 148, 198, 0.14)", seed: 303 }
     ),
     haunted: makeSkyTexture(
       [[0, "#090414"], [0.45, "#1b0d30"], [0.78, "#2e1a4a"], [1.0, "#1d4a3c"]],
@@ -420,7 +501,7 @@ export function createExtraThemeWorlds(ctx) {
   const grounds = {
     riviera: makePatternGroundTexture("#499e57", "rgba(54, 132, 68, 0.45)", "rgba(235, 215, 165, 0.22)", 34, 34),
     orbital: makePatternGroundTexture("#050817", "rgba(0, 229, 255, 0.14)", "rgba(168, 85, 247, 0.25)", 46, 46),
-    frost:   makePatternGroundTexture("#e4f0fb", "rgba(202, 226, 248, 0.55)", "rgba(255, 255, 255, 0.65)", 36, 36),
+    frost:   makePatternGroundTexture("#7d9ec2", "rgba(92, 124, 160, 0.58)", "rgba(202, 224, 246, 0.36)", 36, 36),
     haunted: makePatternGroundTexture("#221e30", "rgba(38, 52, 46, 0.42)", "rgba(52, 211, 153, 0.12)", 32, 32),
     corsair: makePatternGroundTexture("#178fa3", "rgba(32, 178, 195, 0.35)", "rgba(255, 255, 255, 0.18)", 32, 32),
     castle:  makePatternGroundTexture("#4e7c38", "rgba(64, 104, 42, 0.45)", "rgba(196, 174, 118, 0.22)", 34, 34)
@@ -438,7 +519,7 @@ export function createExtraThemeWorlds(ctx) {
   const fogConfigs = {
     riviera: { base: new THREE.Color(0xbce3fa), over: new THREE.Color(0xf7c38a), density: 0.0052 },
     orbital: { base: new THREE.Color(0x090822), over: new THREE.Color(0x360a47), density: 0.0072 },
-    frost:   { base: new THREE.Color(0x7aaed6), over: new THREE.Color(0xc59be8), density: 0.0068 },
+    frost:   { base: new THREE.Color(0x0c1b33), over: new THREE.Color(0x28194a), density: 0.0056 },
     haunted: { base: new THREE.Color(0x1f1936), over: new THREE.Color(0x164a3b), density: 0.0105 },
     corsair: { base: new THREE.Color(0x88d4e8), over: new THREE.Color(0xf7b97c), density: 0.0054 },
     castle:  { base: new THREE.Color(0xdcb48c), over: new THREE.Color(0xe88a58), density: 0.0058 }
@@ -513,24 +594,196 @@ export function createExtraThemeWorlds(ctx) {
   orbHorizon.add(planet, planetRing, moon);
   horizonGroups.orbital = orbHorizon;
 
-  // Frost: Snow-capped jagged glacier mountains + animated glowing Aurora Borealis curtain!
-  const frostHorizon = createHorizonRidge([0x5a7fa6, 0x89b3d6, 0xd8ecfa], 13, "jagged");
+  // Frost: Deep twilight glacier mountains + softly feathered low-opacity Aurora + Moon + Flying Santa Sleigh!
+  const frostHorizon = createHorizonRidge([0x1d3252, 0x29446b, 0x3b5c8a], 13, "jagged");
   const auroraTex = makeAuroraTexture();
+  const auroraMeshes = [];
   for (let a = 0; a < 2; a++) {
     const aMat = new THREE.MeshBasicMaterial({
       map: auroraTex,
       transparent: true,
-      opacity: 0.75,
+      opacity: a === 0 ? 0.28 : 0.19,
       side: THREE.DoubleSide,
       fog: false,
-      depthWrite: false
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
     });
     auroraMats.push(aMat);
-    const curtain = new THREE.Mesh(new THREE.PlaneGeometry(180, 32, 16, 2), aMat);
-    curtain.position.set(a === 0 ? -15 : 22, 34 + a * 8, -132 - a * 12);
-    curtain.rotation.y = a === 0 ? 0.14 : -0.18;
+    const cGeo = new THREE.PlaneGeometry(195, 26, 28, 3);
+    const cPos = cGeo.attributes.position;
+    for (let vi = 0; vi < cPos.count; vi++) {
+      const vx = cPos.getX(vi);
+      cPos.setZ(vi, Math.sin(vx * 0.045 + a * 1.4) * 10);
+      cPos.setY(vi, cPos.getY(vi) + Math.cos(vx * 0.03 + a) * 2.5);
+    }
+    cGeo.computeVertexNormals();
+    const curtain = new THREE.Mesh(cGeo, aMat);
+    curtain.position.set(a === 0 ? -10 : 18, 34 + a * 9, -138 - a * 14);
+    curtain.rotation.y = a === 0 ? 0.12 : -0.14;
     frostHorizon.add(curtain);
+    auroraMeshes.push({ mesh: curtain, baseY: curtain.position.y, phase: a * 1.7 });
   }
+
+  // Crisp glowing winter full moon in upper left sky
+  const winterMoon = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 34),
+    new THREE.MeshBasicMaterial({ map: makeWinterMoonTexture(), transparent: true, fog: false, depthWrite: false })
+  );
+  winterMoon.position.set(-54, 44, -148);
+  frostHorizon.add(winterMoon);
+
+  // Handcrafted 3D Santa in His Sleigh Pulled by 4 Flying Reindeer (with glowing Rudolph nose!)
+  const santaSleighGroup = new THREE.Group();
+  const sRed = new THREE.MeshStandardMaterial({ color: 0xd92626, roughness: 0.42, emissive: 0x3b0808, emissiveIntensity: 0.4 });
+  const sGold = new THREE.MeshStandardMaterial({ color: 0xf6c445, roughness: 0.3, metalness: 0.72, emissive: 0x5c3e08, emissiveIntensity: 0.45 });
+  const sBrown = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.8 });
+  const sDarkBrown = new THREE.MeshStandardMaterial({ color: 0x4f2c14, roughness: 0.85 });
+  const sWhite = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.75, emissive: 0xcfe4ff, emissiveIntensity: 0.25 });
+  const sSkin = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.7 });
+  const sBag = new THREE.MeshStandardMaterial({ color: 0x8d5a2b, roughness: 0.88 });
+  const sNose = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+  const sHarness = new THREE.MeshBasicMaterial({ color: 0xffdf7a, transparent: true, opacity: 0.78 });
+
+  // Sleigh body + runners (faces +X so it flies left-to-right across the sky)
+  const sleighGroup = new THREE.Group();
+  const sleighHull = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.0, 3.0), sRed);
+  sleighHull.position.y = 1.4;
+  const sleighBack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.2, 3.1), sRed);
+  sleighBack.position.set(-2.5, 2.2, 0);
+  const sleighBackTrim = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.38, 3.28), sGold);
+  sleighBackTrim.position.set(-2.5, 3.85, 0);
+  const sleighTrimL = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.32, 0.24), sGold);
+  sleighTrimL.position.set(0, 2.42, 1.54);
+  const sleighTrimR = sleighTrimL.clone();
+  sleighTrimR.position.z = -1.54;
+  sleighGroup.add(sleighHull, sleighBack, sleighBackTrim, sleighTrimL, sleighTrimR);
+
+  // Golden curled runners
+  [-1.35, 1.35].forEach((rz) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.24, 0.26), sGold);
+    rail.position.set(0.2, 0.12, rz);
+    const curl = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.13, 6, 12, Math.PI * 1.1), sGold);
+    curl.position.set(3.85, 0.72, rz);
+    curl.rotation.z = -Math.PI * 0.45;
+    const strutA = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.9, 0.2), sGold);
+    strutA.position.set(-1.6, 0.5, rz);
+    const strutB = strutA.clone();
+    strutB.position.x = 1.6;
+    sleighGroup.add(rail, curl, strutA, strutB);
+  });
+
+  // Gift sack + wrapped presents in the back
+  const giftBag = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 0), sBag);
+  giftBag.position.set(-1.25, 3.0, -0.35);
+  const miniGift1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: 0x16a34a, emissive: 0x0b4a22, emissiveIntensity: 0.35 }));
+  miniGift1.position.set(-1.1, 2.85, 0.9);
+  const miniGift2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x102e70, emissiveIntensity: 0.35 }));
+  miniGift2.position.set(-0.2, 2.65, 0.55);
+  sleighGroup.add(giftBag, miniGift1, miniGift2);
+
+  // Santa seated inside!
+  const santaTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.98, 1.85, 8), sRed);
+  santaTorso.position.set(1.0, 2.95, 0);
+  const santaBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.9, 0.28, 8), new THREE.MeshBasicMaterial({ color: 0x18181b }));
+  santaBelt.position.set(1.0, 2.65, 0);
+  const santaBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.34, 0.42), sGold);
+  santaBuckle.position.set(1.8, 2.65, 0);
+  const santaHead = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 10), sSkin);
+  santaHead.position.set(1.05, 4.25, 0);
+  const santaBeard = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.92, 8), sWhite);
+  santaBeard.position.set(1.42, 3.85, 0);
+  santaBeard.rotation.x = Math.PI;
+  santaBeard.rotation.z = -0.35;
+  const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.22, 10), sWhite);
+  hatBrim.position.set(1.05, 4.72, 0);
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.25, 8), sRed);
+  hatCone.position.set(0.82, 5.32, 0);
+  hatCone.rotation.z = 0.32;
+  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), sWhite);
+  hatPom.position.set(0.45, 5.82, 0);
+  const waveArm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 1.15, 6), sRed);
+  waveArm.position.set(1.25, 4.05, 0.95);
+  waveArm.rotation.x = 0.5;
+  waveArm.rotation.z = -0.35;
+  sleighGroup.add(santaTorso, santaBelt, santaBuckle, santaHead, santaBeard, hatBrim, hatCone, hatPom, waveArm);
+  santaSleighGroup.add(sleighGroup);
+
+  // 4 Flying Reindeer (2 pairs, front-right = Rudolph with glowing red nose!)
+  const reindeerRig = [];
+  function createReindeer(x, y, z, isRudolph) {
+    const rg = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.05, 0.96), sBrown);
+    body.position.y = 1.65;
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.25, 0.7), sBrown);
+    neck.position.set(1.18, 2.4, 0);
+    neck.rotation.z = -0.35;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.68, 0.62), sBrown);
+    head.position.set(1.75, 2.95, 0);
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), sWhite);
+    tail.position.set(-1.38, 1.85, 0);
+
+    // Antlers
+    [-0.22, 0.22].forEach((az) => {
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.95, 5), sDarkBrown);
+      ant.position.set(1.55, 3.6, az);
+      ant.rotation.x = az > 0 ? 0.35 : -0.35;
+      ant.rotation.z = 0.28;
+      rg.add(ant);
+    });
+
+    if (isRudolph) {
+      const rudolphNose = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), sNose);
+      rudolphNose.position.set(2.38, 2.98, 0);
+      rg.add(rudolphNose);
+    }
+
+    // Slender galloping legs
+    const legOffsets = [[0.9, 0.35], [0.9, -0.35], [-0.95, 0.35], [-0.95, -0.35]];
+    const legs = [];
+    legOffsets.forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.15, 0.22), sDarkBrown);
+      leg.position.set(lx, 0.72, lz);
+      rg.add(leg);
+      legs.push(leg);
+    });
+
+    rg.add(body, neck, head, tail);
+    rg.position.set(x, y, z);
+    santaSleighGroup.add(rg);
+    reindeerRig.push({ group: rg, legs, baseY: y, phase: x * 0.4 + z });
+  }
+
+  createReindeer(8.5, 0.35, -1.2, false);
+  createReindeer(8.5, 0.35, 1.2, false);
+  createReindeer(14.0, 0.65, -1.2, false);
+  createReindeer(14.0, 0.65, 1.2, true); // Rudolph leading!
+
+  // Glowing golden harness reins connecting sleigh to reindeer
+  [-1.2, 1.2].forEach((hz) => {
+    const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 12.2, 5), sHarness);
+    rein.rotation.z = Math.PI / 2;
+    rein.position.set(8.2, 2.25, hz);
+    santaSleighGroup.add(rein);
+  });
+
+  // Shimmering stardust sparkle trail behind the sleigh!
+  const trailCount = 26;
+  const trailGeo = new THREE.BufferGeometry();
+  const trailPos = new Float32Array(trailCount * 3);
+  for (let i = 0; i < trailCount; i++) {
+    trailPos[i * 3] = -4.2 - i * 1.15;
+    trailPos[i * 3 + 1] = 0.6 + Math.sin(i * 0.9) * 0.85;
+    trailPos[i * 3 + 2] = (Math.random() - 0.5) * 2.2;
+  }
+  trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+  const trailMat = new THREE.PointsMaterial({ color: 0xffe994, size: 1.55, transparent: true, opacity: 0.72, fog: false, depthWrite: false });
+  const sleighTrail = new THREE.Points(trailGeo, trailMat);
+  santaSleighGroup.add(sleighTrail);
+
+  santaSleighGroup.scale.setScalar(1.28);
+  santaSleighGroup.position.set(-22, 32, -108);
+  frostHorizon.add(santaSleighGroup);
+
   horizonGroups.frost = frostHorizon;
 
   // Haunted: Giant luminous full harvest moon + eerie silhouette ridge
@@ -614,8 +867,8 @@ export function createExtraThemeWorlds(ctx) {
     rivB: new THREE.MeshLambertMaterial({ color: 0xfff8eb }),
     orbA: new THREE.MeshStandardMaterial({ color: 0x0099c4, emissive: 0x006e99, emissiveIntensity: 0.65, roughness: 0.35, metalness: 0.6 }),
     orbB: new THREE.MeshStandardMaterial({ color: 0x6d35b8, emissive: 0x4b1d8c, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.6 }),
-    frsA: new THREE.MeshLambertMaterial({ color: 0xd9383a }),
-    frsB: new THREE.MeshLambertMaterial({ color: 0xf4f9ff }),
+    frsA: new THREE.MeshStandardMaterial({ color: 0xc82333, roughness: 0.58, metalness: 0.08 }),
+    frsB: new THREE.MeshStandardMaterial({ color: 0xc8d9ea, roughness: 0.72, metalness: 0.05 }),
     hntA: new THREE.MeshBasicMaterial({ color: 0x28f59b }),
     hntB: new THREE.MeshBasicMaterial({ color: 0xff8c1a }),
     corWood: new THREE.MeshLambertMaterial({ color: 0x523118 }),
@@ -674,10 +927,35 @@ export function createExtraThemeWorlds(ctx) {
       themeSlots.orbital.push({ parent: gOrb, key: "orb_asteroid", pos: [side * (roadW / 2 + 9.5 + (i % 3) * 4), 2.5 + (i % 3) * 1.8, 0], rotY: i * 1.4, scale: 1.2 });
     }
 
-    // --- ALPINE FROST CIRCUIT SLOTS ---
+    // --- ALPINE FROST CIRCUIT SLOTS (CHRISTMAS NIGHT!) ---
     const gFrs = themeSegmentGroups.frost[i];
-    addCurbPair(gFrs, isAlt, curbMaterials.frsA, curbMaterials.frsB, 0.18, 0.68);
-    if (i % 8 === 4) themeSlots.frost.push({ parent: gFrs, key: "frs_arch", pos: [0, 0, 0], rotY: 0, scale: 0.98 });
+    addCurbPair(gFrs, isAlt, curbMaterials.frsA, curbMaterials.frsB, 0.2, 0.68);
+    if (i % 8 === 4) {
+      themeSlots.frost.push({ parent: gFrs, key: "frs_arch", pos: [0, 0, 0], rotY: 0, scale: 0.98 });
+      // Festive glowing holiday wreath hanging from the center of the arch!
+      const wreathGroup = new THREE.Group();
+      const wreathRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.95, 0.26, 7, 14),
+        new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.75 })
+      );
+      wreathRing.castShadow = true;
+      const bow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.36, 0.32),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45, emissive: 0x450a0a, emissiveIntensity: 0.45 })
+      );
+      bow.position.set(0, -0.92, 0.16);
+      wreathGroup.add(wreathRing, bow);
+      [0, 1.05, 2.1, 3.15, 4.2, 5.25].forEach((ang, bi) => {
+        const berry = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 6, 6),
+          new THREE.MeshBasicMaterial({ color: bi % 2 === 0 ? 0xff4d4d : 0xffdf6b })
+        );
+        berry.position.set(Math.cos(ang) * 0.95, Math.sin(ang) * 0.95, 0.24);
+        wreathGroup.add(berry);
+      });
+      wreathGroup.position.set(0, 6.2, 0.55);
+      gFrs.add(wreathGroup);
+    }
     if (i % 2 === 0) {
       [-1, 1].forEach((side) => {
         themeSlots.frost.push({ parent: gFrs, key: "frs_pine", pos: [side * (roadW / 2 + 6.5 + (i % 4) * 3.5), 0, 0], rotY: i * 1.3, scale: 1.15 + (i % 3) * 0.2 });
@@ -697,6 +975,92 @@ export function createExtraThemeWorlds(ctx) {
     }
     if (i % 7 === 3) {
       themeSlots.frost.push({ parent: gFrs, key: "frs_snowman", pos: [-(roadW / 2 + 4.0), 0, 0], rotY: -0.6, scale: 0.9 });
+    }
+
+    // Festive Roadside Christmas Props (built procedurally with crisp shadows!)
+    if (!curbMaterials.candyMat) {
+      curbMaterials.candyMat = new THREE.MeshStandardMaterial({ map: makeCandyCaneTexture(), roughness: 0.38, metalness: 0.05 });
+      curbMaterials.xmasTreeMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 });
+      curbMaterials.xmasTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.92 });
+      curbMaterials.xmasStarMat = new THREE.MeshBasicMaterial({ color: 0xffe26b });
+      curbMaterials.giftRed = new THREE.MeshStandardMaterial({ color: 0xd92626, roughness: 0.45 });
+      curbMaterials.giftGreen = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.48 });
+      curbMaterials.giftBlue = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 });
+      curbMaterials.giftGoldRibbon = new THREE.MeshStandardMaterial({ color: 0xf6c445, roughness: 0.3, metalness: 0.65 });
+      curbMaterials.baubleColors = [0xff4d4f, 0xffd666, 0x40a9ff, 0x73d13d].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+    }
+
+    // Giant Candy Cane roadside poles every 3 segments
+    if (i % 3 === 1) {
+      [-1, 1].forEach((side) => {
+        const cc = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 3.1, 10), curbMaterials.candyMat);
+        post.position.y = 1.55;
+        post.castShadow = true;
+        post.receiveShadow = true;
+        const hook = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.18, 8, 12, Math.PI), curbMaterials.candyMat);
+        hook.position.set(side < 0 ? 0.56 : -0.56, 3.1, 0);
+        hook.castShadow = true;
+        const bow = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.28), curbMaterials.giftRed);
+        bow.position.set(0, 2.35, 0.18);
+        cc.add(post, hook, bow);
+        cc.position.set(side * (roadW / 2 + 2.2), 0, side < 0 ? -1.4 : 1.4);
+        gFrs.add(cc);
+      });
+    }
+
+    // Decorated Christmas Tree with twinkling baubles & glowing star topper!
+    if (i % 4 === 0) {
+      const side = i % 8 === 0 ? -1 : 1;
+      const xTree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 1.0, 6), curbMaterials.xmasTrunkMat);
+      trunk.position.y = 0.5;
+      trunk.castShadow = true;
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.65, 2.2, 8), curbMaterials.xmasTreeMat);
+      c1.position.y = 2.0; c1.castShadow = true; c1.receiveShadow = true;
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.28, 1.9, 8), curbMaterials.xmasTreeMat);
+      c2.position.y = 3.25; c2.castShadow = true; c2.receiveShadow = true;
+      const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.86, 1.5, 8), curbMaterials.xmasTreeMat);
+      c3.position.y = 4.3; c3.castShadow = true; c3.receiveShadow = true;
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), curbMaterials.xmasStarMat);
+      star.position.y = 5.25;
+      xTree.add(trunk, c1, c2, c3, star);
+
+      // Ornament lights around tiers
+      [[1.38, 1.45, 6], [1.02, 2.75, 5], [0.65, 3.85, 4]].forEach(([rad, ty, cnt], tier) => {
+        for (let b = 0; b < cnt; b++) {
+          const ang = (b / cnt) * Math.PI * 2 + tier * 0.6;
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), curbMaterials.baubleColors[(b + tier) % 4]);
+          orb.position.set(Math.cos(ang) * rad, ty, Math.sin(ang) * rad);
+          xTree.add(orb);
+        }
+      });
+
+      xTree.position.set(side * (roadW / 2 + 4.3), 0, 0.8);
+      gFrs.add(xTree);
+    }
+
+    // Wrapped Christmas Gift Box Stacks along the road edge
+    if (i % 5 === 2) {
+      const side = i % 10 === 2 ? 1 : -1;
+      const gifts = new THREE.Group();
+      const boxMats = [curbMaterials.giftRed, curbMaterials.giftGreen, curbMaterials.giftBlue];
+      [[0, 0, 0.95], [0.92, -0.25, 0.72], [-0.28, 0.82, 0.65]].forEach(([gx, gz, s], gi) => {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), boxMats[(gi + i) % 3]);
+        box.position.set(gx, s * 0.5, gz);
+        box.rotation.y = gi * 0.45;
+        box.castShadow = true;
+        box.receiveShadow = true;
+        const ribA = new THREE.Mesh(new THREE.BoxGeometry(s + 0.04, s + 0.03, s * 0.2), curbMaterials.giftGoldRibbon);
+        ribA.position.copy(box.position);
+        ribA.rotation.y = box.rotation.y;
+        const ribB = new THREE.Mesh(new THREE.BoxGeometry(s * 0.2, s + 0.03, s + 0.04), curbMaterials.giftGoldRibbon);
+        ribB.position.copy(box.position);
+        ribB.rotation.y = box.rotation.y;
+        gifts.add(box, ribA, ribB);
+      });
+      gifts.position.set(side * (roadW / 2 + 2.8), 0, -1.2);
+      gFrs.add(gifts);
     }
 
     // --- HAUNTED PUMPKIN TURNPIKE SLOTS ---
@@ -894,9 +1258,9 @@ export function createExtraThemeWorlds(ctx) {
     for (const seg of segments) {
       const m = seg.userData.roadMesh.material;
       m.map = roadTextures[themeName];
-      m.roughness = themeName === "orbital" ? 0.52 : themeName === "frost" ? 0.34 : 0.78;
-      m.metalness = themeName === "orbital" ? 0.38 : themeName === "frost" ? 0.28 : 0.08;
-      m.envMapIntensity = themeName === "orbital" ? 0.45 : themeName === "frost" ? 0.72 : 0.35;
+      m.roughness = themeName === "orbital" ? 0.52 : themeName === "frost" ? 0.56 : 0.78;
+      m.metalness = themeName === "orbital" ? 0.38 : themeName === "frost" ? 0.16 : 0.08;
+      m.envMapIntensity = themeName === "orbital" ? 0.45 : themeName === "frost" ? 0.28 : 0.35;
       m.needsUpdate = true;
     }
 
@@ -915,11 +1279,12 @@ export function createExtraThemeWorlds(ctx) {
       scene.environmentIntensity = 0.36; renderer.toneMappingExposure = 0.88;
       orbitalFlyerGroup.visible = true;
     } else if (themeName === "frost") {
-      hemi.color.setHex(0xcbe8ff); hemi.groundColor.setHex(0x6e8fb0); hemi.intensity = 1.3;
-      keyLight.color.setHex(0xe8f6ff); keyLight.intensity = 1.85; keyLight.position.set(-18, 22, 16);
-      cyanBounce.color.setHex(0x4ade80); cyanBounce.intensity = 0.32;
-      magBounce.color.setHex(0x38bdf8); magBounce.intensity = 0.28;
-      scene.environmentIntensity = 0.8; renderer.toneMappingExposure = 1.02;
+      // Moody dark starry winter night with crisp angled moonlight shadows!
+      hemi.color.setHex(0x4c73a8); hemi.groundColor.setHex(0x162238); hemi.intensity = 0.52;
+      keyLight.color.setHex(0xdceeff); keyLight.intensity = 1.48; keyLight.position.set(-28, 22, 12);
+      cyanBounce.color.setHex(0x38bdf8); cyanBounce.intensity = 0.18;
+      magBounce.color.setHex(0xf59e0b); magBounce.intensity = 0.16;
+      scene.environmentIntensity = 0.32; renderer.toneMappingExposure = 0.92;
     } else if (themeName === "haunted") {
       hemi.color.setHex(0x8c70c9); hemi.groundColor.setHex(0x172b24); hemi.intensity = 0.95;
       keyLight.color.setHex(0xd9ccff); keyLight.intensity = 1.25; keyLight.position.set(0, 26, -18);
@@ -966,7 +1331,7 @@ export function createExtraThemeWorlds(ctx) {
       const baseBloom = {
         riviera: 0.05,
         orbital: 0.26,
-        frost:   0.20,
+        frost:   0.14,
         haunted: 0.40,
         corsair: 0.05,
         castle:  0.15
@@ -986,7 +1351,28 @@ export function createExtraThemeWorlds(ctx) {
       horizonGroups[themeName].position.x = curve * 15;
     }
     if (themeName === "frost") {
-      auroraTex.offset.x += dt * 0.035;
+      // Gentle sinusoidal sway so feathered aurora edges never clip or slide off-screen!
+      for (const am of auroraMeshes) {
+        am.mesh.position.y = am.baseY + Math.sin(timeSec * 0.55 + am.phase) * 1.8;
+        am.mesh.position.x = (am.phase === 0 ? -10 : 18) + Math.sin(timeSec * 0.28 + am.phase) * 6;
+      }
+      // Animate Santa & flying reindeer soaring left-to-right across the dark sky!
+      const flightSpan = 170;
+      const fx = ((timeSec * 8.2 + 65) % flightSpan) - flightSpan * 0.5;
+      santaSleighGroup.position.x = fx;
+      santaSleighGroup.position.y = 32 + Math.sin(timeSec * 0.85) * 3.0;
+      santaSleighGroup.position.z = -108 + Math.cos(timeSec * 0.45) * 5;
+      santaSleighGroup.rotation.z = Math.cos(timeSec * 0.85) * 0.06;
+      santaSleighGroup.rotation.y = 0.08 + Math.sin(timeSec * 0.45) * 0.08;
+      // Subtle galloping legs & bobbing reindeer
+      for (const r of reindeerRig) {
+        r.group.position.y = r.baseY + Math.sin(timeSec * 4.5 + r.phase) * 0.32;
+        const swing = Math.sin(timeSec * 8.5 + r.phase) * 0.55;
+        r.legs[0].rotation.z = swing;
+        r.legs[1].rotation.z = -swing;
+        r.legs[2].rotation.z = -swing * 0.9;
+        r.legs[3].rotation.z = swing * 0.9;
+      }
     }
     if (themeName === "orbital") {
       for (const f of orbitalFlyers) {

@@ -206,44 +206,79 @@
       </section>
     </main>
 
-    <!-- ==================== VIEW 2: LOBBY ==================== -->
-    <main id="view-lobby" class="view hidden">
-      <section class="comic-card lobby-card">
-        <header class="lobby-header">
-          <div class="lobby-brand-col">
-            <div id="lobbyLogoSlot"></div>
-            <div class="lobby-title-row">
-              <span id="lobbyModeLabel" class="tag tag-cobalt">Private Grand Prix</span>
-              <h2 class="lobby-code">Room <span id="lobbyRoomCode">----</span></h2>
-            </div>
+    <!-- ==================== VIEW 2: LOW-POLY SKY WAITING ROOM ==================== -->
+    <main id="view-lobby" class="view view-lobby-sky hidden">
+      <!-- Background Layer: User's 3D floating islands image + live Three.js floating clouds -->
+      <div class="lobby-sky-bg" aria-hidden="true">
+        <div id="lobbyClouds3dMount" class="lobby-clouds-3d-mount"></div>
+      </div>
+
+      <!-- Top-left beveled back chevron button -->
+      <button id="lobbyBackBtn" class="lobby-back-btn" type="button" aria-label="Back to Garage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <!-- Top-right golden beveled countdown timer -->
+      <div class="lobby-clock-box">
+        <span class="clock-label">Auto-starts in</span>
+        <div class="clock-val-row">
+          <svg class="clock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path d="M12 9v4l2.5 1.5"></path>
+            <path d="M9 2h6"></path>
+            <path d="M12 2v3"></path>
+          </svg>
+          <strong id="lobbyCountdown" class="clock-value">15s</strong>
+        </div>
+      </div>
+
+      <!-- Hidden legacy logo slot preserved for app.js hydration -->
+      <div id="lobbyLogoSlot" class="hidden"></div>
+
+      <!-- Center Frosted Beveled Waiting Room Modal -->
+      <section class="lobby-card">
+        <!-- Overlapping sky-blue beveled ribbon banner -->
+        <div class="lobby-ribbon-wrap">
+          <div class="lobby-ribbon">
+            <span>WAITING ROOM</span>
           </div>
-          <div class="lobby-clock-box">
-            <span class="clock-label">Auto-starts in</span>
-            <strong id="lobbyCountdown" class="clock-value">15s</strong>
+          <div class="lobby-room-pill">
+            <span class="lobby-room-code-label">ROOM CODE</span>
+            <strong id="lobbyRoomCode" class="lobby-room-code-big">----</strong>
+            <span id="lobbyModeLabel" class="lobby-mode-pill">Private Match</span>
           </div>
-        </header>
+        </div>
 
         <div class="lobby-grid">
+          <!-- Left: Elevated Scan To Join Card -->
           <div class="lobby-qr-col">
+            <div class="lobby-qr-title">SCAN TO JOIN</div>
             <div id="qrCodeContainer" class="qr-box" aria-label="Room QR Code"></div>
             <p class="qr-caption">Scan on any phone over Wi-Fi to join instantly.</p>
-            <div class="copy-row">
-              <input id="shareUrlInput" type="text" readonly />
-              <button id="copyLinkBtn" class="btn btn-create" type="button">Copy</button>
+            <div class="copy-stack">
+              <input id="shareUrlInput" type="text" readonly aria-label="Room share URL" />
+              <button id="copyLinkBtn" class="lobby-btn lobby-btn-blue" type="button">COPY</button>
             </div>
           </div>
 
+          <!-- Right: 6-Slot Starting Grid -->
           <div class="lobby-racers-col">
-            <div class="col-heading">Starting Grid (<span id="lobbyPlayerCount">1</span>/6)</div>
-            <ul id="lobbyPlayerList" class="racer-grid-list"></ul>
+            <div class="lobby-grid-panel">
+              <div class="col-heading">STARTING GRID (<span id="lobbyPlayerCount">1</span>/6)</div>
+              <ul id="lobbyPlayerList" class="racer-grid-list"></ul>
+            </div>
             <p class="lobby-note">
               Testing solo? Two rival karts automatically join when the race begins.
             </p>
-            <div class="lobby-actions">
-              <button id="startNowBtn" class="btn btn-play hidden" type="button">Start Race Now</button>
-              <button id="leaveLobbyBtn" class="btn btn-outline" type="button">Back to Garage</button>
-            </div>
           </div>
+        </div>
+
+        <!-- Bottom Centered 3D Beveled Actions -->
+        <div class="lobby-actions">
+          <button id="startNowBtn" class="lobby-btn lobby-btn-green hidden" type="button">START MATCH</button>
+          <button id="leaveLobbyBtn" class="lobby-btn lobby-btn-red" type="button">LEAVE ROOM</button>
         </div>
       </section>
     </main>
@@ -308,8 +343,9 @@
 
           <!-- Translucent Comic Floating Sentence Ribbon (Inline Big Timed Words + Fuse Bar!) -->
           <div id="wordsWrapper" class="words-wrapper" tabindex="0">
-            <div id="caret" class="caret"></div>
-            <div id="words" class="words"></div>
+            <div id="words" class="words">
+              <div id="caret" class="caret is-idle"></div>
+            </div>
             <div id="tapPromptOverlay" class="tap-overlay hidden">Tap here to open keyboard and drive</div>
           </div>
 

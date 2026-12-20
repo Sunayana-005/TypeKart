@@ -157,7 +157,9 @@
     }
   })();
   let garage3d = null;
+  let lobbyClouds3d = null;
   let race3d = null;
+  const lobbyClouds3dMount = document.getElementById("lobbyClouds3dMount");
 
   function syncThemeUI() {
     const label = THEME_LABELS[sceneTheme] || THEME_LABELS.cyber;
@@ -587,6 +589,13 @@
     exitCurrentRoom();
   });
 
+  const lobbyBackBtn = document.getElementById("lobbyBackBtn");
+  if (lobbyBackBtn) {
+    lobbyBackBtn.addEventListener("click", () => {
+      window.location.href = "/";
+    });
+  }
+
   returnHomeNowBtn.addEventListener("click", () => {
     exitCurrentRoom();
   });
@@ -609,12 +618,12 @@
         shareUrlInput.select();
         document.execCommand("copy");
       }
-      copyLinkBtn.textContent = "Copied";
+      copyLinkBtn.textContent = "COPIED";
       setTimeout(() => {
-        copyLinkBtn.textContent = "Copy";
+        copyLinkBtn.textContent = "COPY";
       }, 1400);
     } catch (_err) {
-      copyLinkBtn.textContent = "Select";
+      copyLinkBtn.textContent = "SELECT";
     }
   });
 
@@ -657,7 +666,7 @@
   }
 
   function renderLobby(state) {
-    lobbyModeLabelEl.textContent = state.isPrivate ? "Private Grand Prix" : "Public Quick Match";
+    lobbyModeLabelEl.textContent = state.isPrivate ? "Private Match" : "Public Match";
     lobbyRoomCodeEl.textContent = state.id;
 
     const roomUrl = `${window.location.origin}/room/${state.id}`;
@@ -668,23 +677,48 @@
       window.history.replaceState({}, "", `/room/${state.id}`);
     }
 
+    const totalSlots = 6;
     lobbyPlayerCountEl.textContent = state.players.length;
-    lobbyPlayerListEl.innerHTML = state.players
-      .map((p, idx) => {
-        const deviceIcon = getIconSvg(p.device === "mobile" ? "mobile" : "keyboard", 18);
-        const hostLabel = p.id === state.hostId ? "Host" : "Racer";
+    const rowsHtml = [];
+
+    for (let idx = 0; idx < totalSlots; idx++) {
+      const p = state.players[idx];
+      if (p) {
+        const isHost = p.id === state.hostId;
         const meTag = p.id === socket.id ? " (You)" : "";
-        return `
+        rowsHtml.push(`
           <li class="racer-item">
             <div class="racer-item-left">
+              <span class="racer-slot-num">${idx + 1}</span>
               <canvas class="racer-thumb" data-thumb-idx="${idx}" width="104" height="72"></canvas>
-              <span>${escapeHtml(p.name)}${meTag}</span>
+              <span class="racer-name-text">${escapeHtml(p.name)}${meTag}</span>
             </div>
-            <span class="racer-meta">${deviceIcon} <span>${hostLabel}</span></span>
+            <div class="racer-status-col">
+              ${isHost ? `<span class="racer-host-pill">HOST</span>` : ""}
+              <span class="racer-ready-tag">&#10003; READY</span>
+            </div>
           </li>
-        `;
-      })
-      .join("");
+        `);
+      } else {
+        const isNextOpen = idx === state.players.length;
+        const rightIndicator = isNextOpen
+          ? `<span class="slot-spinner" aria-hidden="true"></span>`
+          : idx < totalSlots - 1
+            ? `<span class="slot-dot" aria-hidden="true"></span>`
+            : "";
+        rowsHtml.push(`
+          <li class="racer-item racer-item-empty">
+            <div class="racer-item-left">
+              <span class="racer-slot-num">${idx + 1}</span>
+              <span class="racer-wait-text">Waiting for player...</span>
+            </div>
+            ${rightIndicator}
+          </li>
+        `);
+      }
+    }
+
+    lobbyPlayerListEl.innerHTML = rowsHtml.join("");
 
     state.players.forEach((p, idx) => {
       const thumb = lobbyPlayerListEl.querySelector(`canvas[data-thumb-idx="${idx}"]`);
@@ -879,12 +913,22 @@
     }
   }
 
+  function ensureLobbyClouds3D() {
+    if (!webglAvailable || !lobbyClouds3dMount || !window.TypeKart3D || !window.TypeKart3D.createLobbyClouds3D) {
+      return null;
+    }
+    if (!lobbyClouds3d) {
+      lobbyClouds3d = window.TypeKart3D.createLobbyClouds3D(lobbyClouds3dMount);
+    }
+    return lobbyClouds3d;
+  }
+
   function animateApp(ts) {
     const dt = Math.min(0.05, Math.max(0.004, (ts - lastFrameTs) / 1000));
     lastFrameTs = ts;
     const timeSec = ts / 1000;
 
-    // 1. Animate Home Garage Preview (3D Kenney Turntable or 2D Canvas fallback)
+    // 1. Animate Home Garage Preview (3D Rotating Floating Island or 2D Canvas fallback)
     if (!views.home.classList.contains("hidden")) {
       if (webglAvailable && use3DMode && garage3d) {
         garage3d.render(timeSec);
@@ -897,6 +941,12 @@
           timeSec
         });
       }
+    }
+
+    // 1b. Animate Waiting Room 3D Low-Poly Floating Clouds over background image
+    if (!views.lobby.classList.contains("hidden")) {
+      const clouds = ensureLobbyClouds3D();
+      if (clouds) clouds.render(timeSec);
     }
 
     // 2. Animate Full-Screen Third-Person Live Race (Hybrid 3D or 2D Fallback)
