@@ -15,17 +15,34 @@ const {
 // Ephemeral lifecycle timings (Total normal run: 15 + 3 + 75 + 15 = 108s < 2 minutes!)
 const LOBBY_DURATION_MS = Number(process.env.LOBBY_MS) || 15000;
 const COUNTDOWN_DURATION_MS = Number(process.env.COUNTDOWN_MS) || 3000;
-const MATCH_DURATION_MS = Number(process.env.MATCH_MS) || 75000;
+const MATCH_DURATION_MS = Number(process.env.MATCH_MS) || 60000;
+const VALID_MATCH_DURATIONS_MS = [30000, 60000, 180000, 300000];
 const OVERDRIVE_WINDOW_MS = Number(process.env.OVERDRIVE_MS) || 15000;
 const RESULTS_DURATION_MS = Number(process.env.RESULTS_MS) || 15000;
 const ROOM_FAILSAFE_MS = Number(process.env.FAILSAFE_MS) || 120000;
+
+function sanitizeMatchDurationMs(rawDuration) {
+  const num = Number(rawDuration);
+  if (VALID_MATCH_DURATIONS_MS.includes(num)) return num;
+  if (VALID_MATCH_DURATIONS_MS.includes(num * 1000)) return num * 1000;
+  return MATCH_DURATION_MS;
+}
+
+function getWordStreamCount(matchDurationMs) {
+  return Math.max(260, Math.round((matchDurationMs / 60000) * 180));
+}
+
+function getOverdriveWindowMs(matchDurationMs) {
+  return matchDurationMs <= 30000
+    ? Math.min(OVERDRIVE_WINDOW_MS, 10000)
+    : OVERDRIVE_WINDOW_MS;
+}
 
 const MAX_PLAYERS_PER_ROOM = 6;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const VALID_CHASSIS = ["street", "wedge", "buggy", "hover", "cart", "oopi", "oozi"];
 const VALID_PAINTS = ["vermilion", "cobalt", "marigold", "emerald", "tangerine", "plum"];
-const VALID_HATS = ["visor", "crown", "cone", "propeller", "cat", "mohawk"];
 
 // The ONLY state storage in the entire backend — lives strictly in server RAM
 const rooms = new Map();
@@ -81,10 +98,7 @@ function sanitizeKartConfig(rawKart = {}, fallbackIndex = 0) {
   const paint = VALID_PAINTS.includes(rawKart.paint)
     ? rawKart.paint
     : VALID_PAINTS[fallbackIndex % VALID_PAINTS.length];
-  const hat = VALID_HATS.includes(rawKart.hat)
-    ? rawKart.hat
-    : VALID_HATS[fallbackIndex % VALID_HATS.length];
-  return { chassis, paint, hat };
+  return { chassis, paint };
 }
 
 function createPlayerRecord(id, playerInfo, slotIndex, isBot = false) {
@@ -129,8 +143,8 @@ function buildRoomSnapshot(room) {
     seed: room.seed,
     circuitIndex: room.circuitIndex,
     overdrive: room.overdrive,
-    matchDurationMs: MATCH_DURATION_MS,
-    overdriveWindowMs: OVERDRIVE_WINDOW_MS,
+    matchDurationMs: room.matchDurationMs,
+    overdriveWindowMs: getOverdriveWindowMs(room.matchDurationMs),
     matchStartedAt: room.matchStartedAt || 0,
     endsAt: room.endsAt,
     serverNow: Date.now(),
@@ -143,10 +157,16 @@ function broadcastRoomState(io, room) {
   io.to(room.id).emit("room:state", buildRoomSnapshot(room));
 }
 
-function createRoom(io, isPrivate, hostSocketId) {
+function createRoom(io, isPrivate, hostSocketId, requestedDurationMs) {
   const id = generateRoomCode();
   const now = Date.now();
   const seed = Math.floor(100000 + Math.random() * 899999);
+  const matchDurationMs = sanitizeMatchDurationMs(requestedDurationMs);
+  const streamCount = getWordStreamCount(matchDurationMs);
+  const failsafeMs = Math.max(
+    ROOM_FAILSAFE_MS,
+    LOBBY_DURATION_MS + COUNTDOWN_DURATION_MS + matchDurationMs + RESULTS_DURATION_MS + 45000
+  );
 
   const room = {
     id,
@@ -155,11 +175,12 @@ function createRoom(io, isPrivate, hostSocketId) {
     phase: "lobby", // lobby | countdown | playing | results
     seed,
     circuitIndex: Math.floor(Math.random() * CIRCUITS.length),
+    matchDurationMs,
     overdrive: false,
     matchStartedAt: 0,
     createdAt: now,
     endsAt: now + LOBBY_DURATION_MS,
-    gates: generateInlineWordStream(seed, 260).filter((t) => t.kind !== "road"),
+    gates: generateInlineWordStream(seed, streamCount).filter((t) => t.kind !== "road"),
     claimedGates: new Set(),
     players: new Map(),
     botDistances: new Map(),
@@ -169,13 +190,13 @@ function createRoom(io, isPrivate, hostSocketId) {
     failsafeTimer: null
   };
 
-  // Hard 120-second failsafe ceiling: guarantees zero RAM leaks
+  // Hard failsafe ceiling scaled to selected match duration: guarantees zero RAM leaks
   room.failsafeTimer = scheduleRoomTimeout(room, () => {
     if (rooms.has(id)) {
-      console.log(`[RAM FAILSAFE] Force-deleting room ${id} after 120s ceiling.`);
+      console.log(`[RAM FAILSAFE] Force-deleting room ${id} after ${Math.round(failsafeMs / 1000)}s ceiling.`);
       destroyRoom(io, id, "failsafe_ttl");
     }
-  }, ROOM_FAILSAFE_MS);
+  }, failsafeMs);
 
   // Auto-start countdown once the 15-second lobby timer expires
   scheduleRoomTimeout(room, () => {
@@ -209,16 +230,22 @@ function attachSocketToRoom(io, socket, room, playerInfo) {
 }
 
 function joinPublicRoom(io, socket, playerInfo = {}) {
+  const targetDurationMs = sanitizeMatchDurationMs(playerInfo.durationSec || playerInfo.matchDurationMs);
   let openRoom = null;
   for (const candidate of rooms.values()) {
-    if (!candidate.isPrivate && candidate.phase === "lobby" && candidate.players.size < MAX_PLAYERS_PER_ROOM) {
+    if (
+      !candidate.isPrivate &&
+      candidate.phase === "lobby" &&
+      candidate.matchDurationMs === targetDurationMs &&
+      candidate.players.size < MAX_PLAYERS_PER_ROOM
+    ) {
       openRoom = candidate;
       break;
     }
   }
 
   if (!openRoom) {
-    openRoom = createRoom(io, false, socket.id);
+    openRoom = createRoom(io, false, socket.id, targetDurationMs);
   }
 
   attachSocketToRoom(io, socket, openRoom, playerInfo);
@@ -231,7 +258,8 @@ function joinPublicRoom(io, socket, playerInfo = {}) {
 }
 
 function createPrivateRoom(io, socket, playerInfo = {}) {
-  const room = createRoom(io, true, socket.id);
+  const targetDurationMs = sanitizeMatchDurationMs(playerInfo.durationSec || playerInfo.matchDurationMs);
+  const room = createRoom(io, true, socket.id, targetDurationMs);
   attachSocketToRoom(io, socket, room, playerInfo);
   return room;
 }
@@ -276,13 +304,13 @@ function spawnFallbackBotsIfSolo(room) {
       id: `bot-1-${room.id}`,
       name: "DriftBot",
       targetWpm: 48,
-      kart: { chassis: "cart", paint: "cobalt", hat: "cone" }
+      kart: { chassis: "cart", paint: "cobalt" }
     },
     {
       id: `bot-2-${room.id}`,
       name: "ApexCarl",
       targetWpm: 68,
-      kart: { chassis: "wedge", paint: "marigold", hat: "propeller" }
+      kart: { chassis: "wedge", paint: "marigold" }
     }
   ];
 
@@ -321,11 +349,12 @@ function startMatch(io, room) {
   clearPhaseTimers(room);
   room.phase = "playing";
   room.matchStartedAt = Date.now();
-  room.endsAt = room.matchStartedAt + MATCH_DURATION_MS;
+  room.endsAt = room.matchStartedAt + room.matchDurationMs;
   broadcastRoomState(io, room);
 
-  // Trigger Final-15s Rainbow Overdrive automatically
-  const overdriveDelay = Math.max(100, MATCH_DURATION_MS - OVERDRIVE_WINDOW_MS);
+  // Trigger Final-Lap Rainbow Overdrive automatically (10s for 30s sprint, 15s otherwise)
+  const overdriveWindowMs = getOverdriveWindowMs(room.matchDurationMs);
+  const overdriveDelay = Math.max(100, room.matchDurationMs - overdriveWindowMs);
   scheduleRoomTimeout(room, () => {
     if (!rooms.has(room.id) || room.phase !== "playing") return;
     room.overdrive = true;
@@ -415,7 +444,7 @@ function startMatch(io, room) {
     if (rooms.has(room.id) && room.phase === "playing") {
       finishMatch(io, room);
     }
-  }, MATCH_DURATION_MS);
+  }, room.matchDurationMs);
 }
 
 /**

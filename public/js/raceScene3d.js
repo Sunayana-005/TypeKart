@@ -344,80 +344,6 @@ function createSynthGridTexture() {
 
 // ==================== 3D KART RIGGING ====================
 
-function build3DHat(hatId, paintHex) {
-  const group = new THREE.Group();
-  if (hatId === "visor") return group;
-
-  if (hatId === "crown") {
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.32, 0.28, 0.24, 6),
-      new THREE.MeshStandardMaterial({
-        color: 0xf2b705,
-        emissive: 0x6b4700,
-        emissiveIntensity: 0.45,
-        roughness: 0.25,
-        metalness: 0.65
-      })
-    );
-    group.add(base);
-  } else if (hatId === "cone") {
-    const cone = new THREE.Mesh(
-      new THREE.ConeGeometry(0.34, 0.62, 10),
-      new THREE.MeshStandardMaterial({
-        color: 0xff6b1a,
-        emissive: 0x662200,
-        emissiveIntensity: 0.35,
-        roughness: 0.45
-      })
-    );
-    cone.position.y = 0.2;
-    group.add(cone);
-  } else if (hatId === "propeller") {
-    const cap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.32, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      new THREE.MeshStandardMaterial({ color: 0x1e5dd8, roughness: 0.45 })
-    );
-    const blade = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.05, 0.12),
-      new THREE.MeshStandardMaterial({
-        color: 0xf2b705,
-        emissive: 0x7a5900,
-        emissiveIntensity: 0.4
-      })
-    );
-    blade.position.y = 0.36;
-    blade.name = "propeller-blade";
-    group.add(cap, blade);
-  } else if (hatId === "cat") {
-    const earMat = new THREE.MeshStandardMaterial({
-      color: paintHex,
-      emissive: paintHex,
-      emissiveIntensity: 0.25,
-      roughness: 0.4
-    });
-    [-0.22, 0.22].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 4), earMat);
-      ear.position.set(ex, 0.16, 0);
-      ear.rotation.z = ex < 0 ? 0.28 : -0.28;
-      group.add(ear);
-    });
-  } else if (hatId === "mohawk") {
-    const crest = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.36, 0.62),
-      new THREE.MeshStandardMaterial({
-        color: 0xff2a85,
-        emissive: 0xff2a85,
-        emissiveIntensity: 0.65,
-        roughness: 0.3
-      })
-    );
-    crest.position.y = 0.14;
-    group.add(crest);
-  }
-
-  return group;
-}
-
 function buildGTWing(colorHex = 0x16181e, accentHex = 0x00f5ff, showGlow = false) {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.75 });
@@ -470,7 +396,6 @@ function createKartRig(config = {}) {
   const chassisId = MODEL_FILES[config.chassis] ? config.chassis : "street";
   const paintId = config.paint || "vermilion";
   const paintHex = REAL_CAR_PAINT_HEX[paintId] || PAINT_HEX[paintId] || PAINT_HEX.vermilion;
-  const hatId = config.hat || "visor";
 
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
@@ -480,7 +405,7 @@ function createKartRig(config = {}) {
   const fallbackTemplate = modelCache.get(chassisId);
   const wheels = [];
   const frontWheels = [];
-  let hatY = 1.12;
+  let roofY = 1.12;
   let isRealCar = false;
 
   if (realTemplate) {
@@ -551,7 +476,7 @@ function createKartRig(config = {}) {
     // Ground the car firmly onto y = 0
     const box = new THREE.Box3().setFromObject(carRoot);
     carRoot.position.y = -box.min.y;
-    hatY = box.max.y - box.min.y + 0.02;
+    roofY = box.max.y - box.min.y + 0.02;
     bodyPivot.add(carRoot);
 
     // Soft transparent oval ground contact shadow (zero white rectangle artifact!)
@@ -596,7 +521,7 @@ function createKartRig(config = {}) {
 
     const box = new THREE.Box3().setFromObject(clone);
     clone.position.y = -box.min.y;
-    hatY = box.max.y - box.min.y + 0.05;
+    roofY = box.max.y - box.min.y + 0.05;
     bodyPivot.add(clone);
   } else {
     const fallback = new THREE.Mesh(
@@ -631,12 +556,6 @@ function createKartRig(config = {}) {
     tailBar.position.set(0, 0.46, 1.26);
     bodyPivot.add(tailBar);
   }
-
-  // 3D Driver Hat (kept compact on real cars; visor shows clean roof!)
-  const hatGroup = build3DHat(hatId, paintHex);
-  hatGroup.position.set(0, hatY, 0.05);
-  if (isRealCar) hatGroup.scale.setScalar(0.75);
-  bodyPivot.add(hatGroup);
 
   // Twin Exhaust Boost Flame Cones (positioned cleanly at Ferrari's rear quad tips!)
   const flameGroup = new THREE.Group();
@@ -682,7 +601,7 @@ function createKartRig(config = {}) {
   bombSpark.position.set(0.2, 0.42, 0);
   bombSpark.name = "bomb-spark";
   bombGroup.add(bombSphere, bombSpark);
-  bombGroup.position.set(0, hatY + 0.62, 0.08);
+  bombGroup.position.set(0, roofY + 0.62, 0.08);
   bombGroup.visible = false;
   bodyPivot.add(bombGroup);
 
@@ -691,7 +610,6 @@ function createKartRig(config = {}) {
     bodyPivot,
     wheels,
     frontWheels,
-    hatGroup,
     flameGroup,
     flameMat,
     outerMat,
@@ -699,8 +617,8 @@ function createKartRig(config = {}) {
     isRealCar,
     shieldMesh,
     bombGroup,
-    configKey: `${chassisId}|${paintId}|${hatId}|${isRealCar ? "real" : "kart"}`,
-    hatY
+    configKey: `${chassisId}|${paintId}|${isRealCar ? "real" : "kart"}`,
+    roofY
   };
 }
 
@@ -712,9 +630,6 @@ function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", d
   for (const fw of rig.frontWheels) {
     fw.rotation.y = THREE.MathUtils.clamp(-steer * 0.45, -0.45, 0.45);
   }
-
-  const prop = rig.hatGroup.getObjectByName("propeller-blade");
-  if (prop) prop.rotation.y += dt * (8 + speedRatio * 18);
 
   const showFlames = speedRatio > 0.45 || status === "boost";
   rig.flameGroup.visible = showFlames;
@@ -728,7 +643,7 @@ function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", d
 
   rig.bombGroup.visible = status === "bomb";
   if (status === "bomb") {
-    rig.bombGroup.position.y = rig.hatY + 0.68 + Math.sin(timeSec * 16) * 0.12;
+    rig.bombGroup.position.y = rig.roofY + 0.68 + Math.sin(timeSec * 16) * 0.12;
     const spark = rig.bombGroup.getObjectByName("bomb-spark");
     if (spark) {
       spark.rotation.y += dt * 12;
@@ -1249,7 +1164,7 @@ function createGarage3D(containerEl) {
 
   function setKart(config) {
     lastConfig = { ...config };
-    const keyStr = `${config.chassis}|${config.paint}|${config.hat}|${modelCache.has("realCar") ? "real" : "kart"}`;
+    const keyStr = `${config.chassis}|${config.paint}|${modelCache.has("realCar") ? "real" : "kart"}`;
     if (currentRig && currentRig.configKey === keyStr) return;
     if (currentRig) kartAnchor.remove(currentRig.root);
     currentRig = createKartRig(config);
@@ -1909,7 +1824,7 @@ function createRace3D(containerEl) {
   });
 
   function ensurePlayerRig(kartConfig) {
-    const key = `${kartConfig.chassis}|${kartConfig.paint}|${kartConfig.hat}|${modelCache.has("realCar") ? "real" : "kart"}`;
+    const key = `${kartConfig.chassis}|${kartConfig.paint}|${modelCache.has("realCar") ? "real" : "kart"}`;
     if (playerRig && playerRig.configKey === key) return;
     if (playerRig) scene.remove(playerRig.root);
     playerRig = createKartRig(kartConfig);
@@ -2029,7 +1944,7 @@ function createRace3D(containerEl) {
       activeSpecial = null
     } = state;
 
-    ensurePlayerRig(myKartConfig || { chassis: "street", paint: "vermilion", hat: "visor" });
+    ensurePlayerRig(myKartConfig || { chassis: "street", paint: "vermilion" });
     const isExtra = extraWorlds.isExtraTheme(currentTheme);
     const isCyber = currentTheme === "cyber";
     const extraFlame = extraWorlds.getFlameColors(currentTheme);
@@ -2174,7 +2089,7 @@ function createRace3D(containerEl) {
     const fallbackLanes = [-3.6, 3.6, -1.9, 1.9, -4.6, 4.6];
 
     rivals.forEach((rival, idx) => {
-      const kCfg = rival.kart || { chassis: "wedge", paint: "cobalt", hat: "cone" };
+      const kCfg = rival.kart || { chassis: "wedge", paint: "cobalt" };
       const deltaM = (rival.distance || 0) - myDistance;
       const targetZ = THREE.MathUtils.clamp(-deltaM * 0.24, -76, 8);
       // Use stable overtake-proof laneX supplied by app.js (fallback to slotIndex/idx)
@@ -2184,7 +2099,7 @@ function createRace3D(containerEl) {
       const depth = Math.max(0, -targetZ / 100);
       const targetX = baseLaneX + curve * depth * depth * 14;
 
-      const key = `${kCfg.chassis}|${kCfg.paint}|${kCfg.hat}|${modelCache.has("realCar") ? "real" : "kart"}`;
+      const key = `${kCfg.chassis}|${kCfg.paint}|${modelCache.has("realCar") ? "real" : "kart"}`;
       let rig = rivalRigs.get(rival.id);
       if (!rig || rig.configKey !== key) {
         const prevPos = rig ? rig.root.position.clone() : null;
@@ -2223,7 +2138,7 @@ function createRace3D(containerEl) {
       });
 
       if (rig.root.visible && rig.root.position.z > -62) {
-        const anchor = new THREE.Vector3(rig.root.position.x, rig.hatY + 1.05, rig.root.position.z);
+        const anchor = new THREE.Vector3(rig.root.position.x, rig.roofY + 1.05, rig.root.position.z);
         anchor.project(camera);
         if (anchor.z < 1 && Math.abs(anchor.x) <= 1.25 && anchor.y >= -1.1 && anchor.y <= 1.1) {
           const padX = Math.min(58, width * 0.16);

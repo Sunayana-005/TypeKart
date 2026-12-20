@@ -40,17 +40,15 @@
     aria-label="Type floating sentence words to race, or press Space to swerve past bait words"
   />
 
+  <!-- Floating Global Toast Notification (replaces inline home sidebar alert) -->
+  <div id="homeAlert" class="toast-notification hidden" role="status" aria-live="polite"></div>
+
   <div id="appShell" class="app-shell">
     <!-- ==================== VIEW 1: FULL-VIEWPORT FLOATING ISLAND & TELEMETRY SIDEBAR ==================== -->
     <main id="view-home" class="view view-home-island">
       <!-- Full-screen sky backdrop + interactive 3D rotating low-poly floating island -->
       <section id="islandStage" class="island-stage kart-preview-box theme-cyber">
         <div id="homeKart3dMount" class="island-3d-mount" aria-label="Rotating 3D floating island with your kart"></div>
-
-        <!-- 2D fallback canvas if WebGL is unavailable -->
-        <div class="island-2d-fallback">
-          <canvas id="homeKartCanvas" class="hidden" width="240" height="180"></canvas>
-        </div>
 
         <!-- Hidden legacy logo slot preserved for app.js hydration -->
         <div id="homeLogoSlot" class="home-logo hidden"></div>
@@ -68,8 +66,6 @@
             <div class="cls-subhead">APPEARANCE / CONFIG</div>
           </div>
 
-          <div id="homeAlert" class="home-alert cls-alert hidden"></div>
-
           <div class="cls-table">
             <!-- 01: Racer Name -->
             <div class="cls-row cls-row-red">
@@ -83,6 +79,20 @@
                 placeholder="ENTER NAME"
                 aria-label="Racer Name"
               />
+            </div>
+
+            <!-- 04: Island / Track Theme -->
+            <div class="cls-row cls-row-blue">
+              <span class="cls-idx">4</span>
+              <span class="cls-key">WORLD</span>
+              <button id="homeThemeToggleBtn" class="cls-action-val" type="button" title="Cycle through all 7 3D theme worlds">Cyberpunk</button>
+            </div>
+
+            <!-- 06: Randomize Kart -->
+            <div class="cls-row cls-row-teal">
+              <span class="cls-idx">6</span>
+              <span class="cls-key">BUILD</span>
+              <button id="randomizeKartBtn" class="cls-action-val cls-rand-btn" type="button" title="Randomize Kart"></button>
             </div>
 
             <!-- 02: Chassis Selector -->
@@ -107,41 +117,20 @@
               </div>
             </div>
 
-            <!-- 04: Hat Selector -->
-            <div class="cls-row cls-row-amber">
-              <span class="cls-idx">4</span>
-              <span class="cls-key">HAT</span>
+            <!-- 05: Race Timing / Duration Selector -->
+            <div class="cls-row cls-row-violet">
+              <span class="cls-idx">5</span>
+              <span class="cls-key">TIME</span>
               <div class="cls-stepper">
-                <button class="step-btn cls-arrow" data-part="hat" data-dir="-1" type="button" aria-label="Previous hat"></button>
-                <strong id="hatNameLabel" class="cls-val">GP Visor</strong>
-                <button class="step-btn cls-arrow" data-part="hat" data-dir="1" type="button" aria-label="Next hat"></button>
+                <button class="step-btn cls-arrow" data-part="duration" data-dir="-1" type="button" aria-label="Previous duration"></button>
+                <strong id="durationNameLabel" class="cls-val">1 min</strong>
+                <button class="step-btn cls-arrow" data-part="duration" data-dir="1" type="button" aria-label="Next duration"></button>
               </div>
             </div>
 
-            <!-- 05: Island / Track Theme -->
-            <div class="cls-row cls-row-blue">
-              <span class="cls-idx">5</span>
-              <span class="cls-key">WORLD</span>
-              <button id="homeThemeToggleBtn" class="cls-action-val" type="button" title="Cycle through all 7 3D theme worlds">Cyberpunk</button>
-            </div>
-
-            <!-- 06: Renderer Toggle -->
-            <div class="cls-row cls-row-violet">
-              <span class="cls-idx">6</span>
-              <span class="cls-key">RENDER</span>
-              <button id="homeRenderToggleBtn" class="cls-action-val" type="button" title="Switch between 3D WebGL and 2D fallback">3D WebGL</button>
-            </div>
-
-            <!-- 07: Randomize Kart -->
-            <div class="cls-row cls-row-teal">
-              <span class="cls-idx">7</span>
-              <span class="cls-key">BUILD</span>
-              <button id="randomizeKartBtn" class="cls-action-val cls-rand-btn" type="button" title="Randomize Kart"></button>
-            </div>
-
-            <!-- 08: Highlighted Light Row (exact Image 2 "YOU" row signature!) — Room Code Join -->
+            <!-- 07: Highlighted Light Row — Room Code Join -->
             <form id="joinCodeForm" class="cls-row cls-row-highlight">
-              <span class="cls-idx">8</span>
+              <span class="cls-idx">7</span>
               <input
                 id="joinCodeInput"
                 class="cls-code-input"
@@ -282,15 +271,12 @@
       </section>
     </main>
 
-    <!-- ==================== VIEW 3: FULL-SCREEN 3D / 2D LIVE KART RACE ==================== -->
+    <!-- ==================== VIEW 3: FULL-SCREEN 3D LIVE KART RACE ==================== -->
     <main id="view-match" class="view view-match-fullscreen hidden">
       <!-- Full-Viewport Track Stage (100vw x 100vh) -->
       <section id="raceViewport" class="race-viewport">
         <!-- Primary Three.js WebGL 3D Renderer Mount -->
         <div id="race3dMount" class="race-3d-mount"></div>
-
-        <!-- Automatic 2D Canvas Fallback (or live toggle) -->
-        <canvas id="raceCanvas" class="race-2d-canvas hidden" width="1280" height="720"></canvas>
 
         <!-- Dynamic Comic Speed Lines Edge Vignette (shows at 2.0x / Boost / Overdrive) -->
         <div id="speedLinesOverlay" class="speed-lines-overlay" aria-hidden="true"></div>
@@ -319,7 +305,6 @@
               </div>
               <div id="matchTimer" class="race-clock-pill">1:15</div>
               <button id="matchThemeToggleBtn" class="btn btn-chip hud-btn" type="button" title="Switch 3D World Theme (7 Worlds)">Cyber</button>
-              <button id="matchRenderToggleBtn" class="btn btn-chip hud-btn" type="button" title="Toggle 3D / 2D renderer">3D</button>
               <button id="muteBtn" class="btn btn-icon hud-btn" type="button" aria-label="Toggle sound"></button>
               <button id="exitMatchBtn" class="btn btn-chip btn-exit hud-btn" type="button" title="Exit race and return to garage">Exit</button>
             </div>
@@ -436,15 +421,13 @@
     </main>
   </div>
 
-  <!-- Scripts (Plain Vanilla JS + Procedural Assets + Local Three.js 3D Hybrid Renderer) -->
+  <!-- Scripts (Plain Vanilla JS + Procedural Assets + Local Three.js 3D Renderer) -->
   <script src="/socket.io/socket.io.js"></script>
   <script src="/vendor/qrcode.js"></script>
   <script src="/js/wordGenerator.js"></script>
   <script src="/js/assets/palette.js"></script>
   <script src="/js/assets/logoVectors.js"></script>
   <script src="/js/assets/iconVectors.js"></script>
-  <script src="/js/assets/kartRenderer.js"></script>
-  <script src="/js/assets/trackProps.js"></script>
   <script src="/js/qrCode.js"></script>
   <script src="/js/soundEngine.js"></script>
   <script src="/js/visuals.js"></script>

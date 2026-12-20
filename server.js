@@ -119,7 +119,6 @@ server.listen(PORT, HOST, () => {
     console.log("  Mode:     SAFE LOOPBACK ONLY (Not exposed to Wi-Fi)");
   } else {
     console.log(`  LAN/WiFi: http://${lanIp}:${PORT}`);
-    console.log(`  Studio:   http://${lanIp}:${PORT}/assets-studio.html`);
   }
   console.log("  Storage:  100% In-Memory RAM (Zero DB)");
   console.log("====================================================\n");

@@ -1071,9 +1071,10 @@
 
     // ==================== 6. PUBLIC CONTROLLER API ====================
 
-    function prepareMatch(seed) {
+    function prepareMatch(seed, matchDurationMs = 60000) {
       stop();
-      tokensData = window.WordGenerator.generateInlineWordStream(seed, 260);
+      const streamCount = Math.max(260, Math.round((matchDurationMs / 60000) * 180));
+      tokensData = window.WordGenerator.generateInlineWordStream(seed, streamCount);
       activeWordIndex = 0;
       currentTyped = "";
       prevTypedLength = 0;

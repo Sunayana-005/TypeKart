@@ -3,20 +3,18 @@
  * ----------------
  * Main client controller for TYPEKART — 60-Second 3D Kart Racing Typing Chaos.
  * Drives:
- *  - Skribbl.io-style Home + Live Hybrid Three.js 3D / 2D Canvas Kart Customizer
- *  - Lobby QR Code, mini-kart grid thumbnails, & /room/<CODE> auto-join
- *  - Full-screen (100vw x 100vh) Hybrid Three.js 3D Racetrack with automatic 2D Canvas fallback
+ *  - Full-viewport rotating Three.js 3D floating island customizer
+ *  - Lobby QR Code, racer paint badges, & /room/<CODE> auto-join
+ *  - Full-screen (100vw x 100vh) Three.js WebGL 3D Racetrack
  *  - Floating sentence HUD directly above the player's kart with inline timed Power-Ups & Bait
  *  - All 6 Sabotage Power-Up & Cursed Trap animations + Photo-Finish Podium & RAM Shred
  */
 
 (function () {
   const socket = io();
-  const { KART_PAINTS, getPaintById } = window.TypeKartPalette;
+  const { KART_PAINTS, CHASSIS_LIST, getPaintById } = window.TypeKartPalette;
   const { getFullLogoSvg, getCompactLogoSvg } = window.TypeKartLogos;
   const { getIconSvg } = window.TypeKartIcons;
-  const { CHASSIS_LIST, HAT_LIST, drawKart } = window.TypeKartRenderer;
-  const { drawTrackScene } = window.TypeKartTrack;
 
   const isMobileDevice =
     window.matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0;
@@ -35,14 +33,11 @@
   const nicknameInput = document.getElementById("nicknameInput");
   const deviceBadgeEl = document.getElementById("deviceBadge");
   const homeKart3dMount = document.getElementById("homeKart3dMount");
-  const homeKartCanvas = document.getElementById("homeKartCanvas");
-  const homeKartCtx = homeKartCanvas.getContext("2d");
   const homeKartPreviewBox = document.querySelector(".kart-preview-box");
   const homeThemeToggleBtn = document.getElementById("homeThemeToggleBtn");
-  const homeRenderToggleBtn = document.getElementById("homeRenderToggleBtn");
+  const durationNameLabel = document.getElementById("durationNameLabel");
   const chassisNameLabel = document.getElementById("chassisNameLabel");
   const paintNameLabel = document.getElementById("paintNameLabel");
-  const hatNameLabel = document.getElementById("hatNameLabel");
   const randomizeKartBtn = document.getElementById("randomizeKartBtn");
   const quickPlayBtn = document.getElementById("quickPlayBtn");
   const createRoomBtn = document.getElementById("createRoomBtn");
@@ -68,12 +63,9 @@
   const speedoValueEl = document.getElementById("speedoValue");
   const matchTimerEl = document.getElementById("matchTimer");
   const matchThemeToggleBtn = document.getElementById("matchThemeToggleBtn");
-  const matchRenderToggleBtn = document.getElementById("matchRenderToggleBtn");
   const muteBtn = document.getElementById("muteBtn");
   const exitMatchBtn = document.getElementById("exitMatchBtn");
   const race3dMount = document.getElementById("race3dMount");
-  const raceCanvas = document.getElementById("raceCanvas");
-  const raceCtx = raceCanvas.getContext("2d");
   const rivalLabelsLayer = document.getElementById("rivalLabelsLayer");
   const speedLinesOverlay = document.getElementById("speedLinesOverlay");
   const miniStandingsEl = document.getElementById("miniStandings");
@@ -131,10 +123,9 @@
     ? `${getIconSvg("mobile", 18)} <span>Thumb Mode (1.35x)</span>`
     : `${getIconSvg("keyboard", 18)} <span>Keyboard Mode</span>`;
 
-  // ==================== HYBRID 3D WEBGL / 2D CANVAS ENGINE STATE ====================
+  // ==================== 3D WEBGL ENGINE STATE ====================
 
   let webglAvailable = false;
-  let use3DMode = false;
   const THEME_ORDER = [
     "cyber",
     "riviera", "orbital", "frost", "haunted", "corsair", "castle"
@@ -193,36 +184,13 @@
     syncThemeUI();
   }
 
-  function syncRenderModeUI() {
-    const active3D = webglAvailable && use3DMode;
-
-    if (homeKart3dMount) homeKart3dMount.classList.toggle("hidden", !active3D);
-    if (homeKartCanvas) homeKartCanvas.classList.toggle("hidden", active3D);
-
-    if (race3dMount) race3dMount.classList.toggle("hidden", !active3D);
-    if (raceCanvas) raceCanvas.classList.toggle("hidden", active3D);
-    if (rivalLabelsLayer) rivalLabelsLayer.classList.toggle("hidden", !active3D);
-
-    const labelLong = !webglAvailable ? "2D Auto" : active3D ? "3D WebGL" : "2D Mode";
-    const labelShort = !webglAvailable ? "2D" : active3D ? "3D" : "2D";
-    if (homeRenderToggleBtn) {
-      homeRenderToggleBtn.textContent = labelLong;
-      homeRenderToggleBtn.disabled = !webglAvailable;
-    }
-    if (matchRenderToggleBtn) {
-      matchRenderToggleBtn.textContent = labelShort;
-      matchRenderToggleBtn.disabled = !webglAvailable;
-    }
-  }
-
   function ensureRace3DInitialized() {
-    if (!webglAvailable || !use3DMode || !window.TypeKart3D) return null;
+    if (!webglAvailable || !window.TypeKart3D) return null;
     if (!race3d) {
       race3d = window.TypeKart3D.createRace3D(race3dMount);
       if (!race3d) {
         webglAvailable = false;
-        use3DMode = false;
-        syncRenderModeUI();
+        showHomeAlert("WebGL 3D rendering is unavailable in this browser.");
       } else if (typeof race3d.setTheme === "function") {
         race3d.setTheme(sceneTheme);
       }
@@ -231,50 +199,25 @@
     return race3d;
   }
 
-  function initHybrid3D() {
-    if (!window.TypeKart3D) {
-      syncRenderModeUI();
-      return;
-    }
+  function init3D() {
+    if (!window.TypeKart3D) return;
     if (garage3d) return;
 
     webglAvailable = window.TypeKart3D.canUseWebGL();
-    use3DMode = webglAvailable;
 
     if (webglAvailable) {
       garage3d = window.TypeKart3D.createGarage3D(homeKart3dMount);
       if (!garage3d) {
         webglAvailable = false;
-        use3DMode = false;
       } else {
         garage3d.setKart(getKartConfig());
         if (typeof garage3d.setTheme === "function") garage3d.setTheme(sceneTheme);
       }
     }
+    if (!webglAvailable) {
+      showHomeAlert("WebGL 3D is required to run TYPEKART. Please enable hardware acceleration.");
+    }
     syncThemeUI();
-    syncRenderModeUI();
-  }
-
-  function toggleRenderMode() {
-    if (!webglAvailable) return;
-    use3DMode = !use3DMode;
-    syncRenderModeUI();
-    if (use3DMode) {
-      if (garage3d) garage3d.setKart(getKartConfig());
-      if (!views.match.classList.contains("hidden")) ensureRace3DInitialized();
-    } else {
-      resize2DCanvas();
-    }
-  }
-
-  function resize2DCanvas() {
-    if (!raceCanvas) return;
-    const w = Math.max(320, window.innerWidth);
-    const h = Math.max(240, window.innerHeight);
-    if (raceCanvas.width !== w || raceCanvas.height !== h) {
-      raceCanvas.width = w;
-      raceCanvas.height = h;
-    }
   }
 
   if (homeThemeToggleBtn) homeThemeToggleBtn.addEventListener("click", toggleSceneTheme);
@@ -287,18 +230,8 @@
   }
   syncThemeUI();
 
-  homeRenderToggleBtn.addEventListener("click", toggleRenderMode);
-  matchRenderToggleBtn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-  });
-  matchRenderToggleBtn.addEventListener("click", () => {
-    toggleRenderMode();
-    if (currentRoom && currentRoom.phase === "playing") engine.focusInput();
-  });
-
   window.addEventListener("resize", () => {
-    resize2DCanvas();
-    if (race3d && use3DMode) {
+    if (race3d) {
       race3d.resize(window.innerWidth, window.innerHeight);
     }
   });
@@ -307,16 +240,40 @@
 
   const myKart = {
     chassisIdx: 0,
-    paintIdx: 0,
-    hatIdx: 0
+    paintIdx: 0
   };
+  const DURATION_OPTIONS = [
+    { sec: 30,  label: "30 sec" },
+    { sec: 60,  label: "1 min" },
+    { sec: 180, label: "3 min" },
+    { sec: 300, label: "5 min" }
+  ];
+  let selectedDurationIdx = (() => {
+    try {
+      const saved = Number(localStorage.getItem("typekart_duration_sec"));
+      const i = DURATION_OPTIONS.findIndex((d) => d.sec === saved);
+      return i >= 0 ? i : 1;
+    } catch (_err) {
+      return 1;
+    }
+  })();
   nicknameInput.value = window.WordGenerator.generateRacerName();
+
+  function formatDurationLabel(sec) {
+    return sec < 60 ? `${sec}s` : `${Math.round(sec / 60)}m`;
+  }
+
+  function syncDurationUI() {
+    if (durationNameLabel) {
+      durationNameLabel.textContent = DURATION_OPTIONS[selectedDurationIdx].label;
+    }
+  }
+  syncDurationUI();
 
   function getKartConfig() {
     return {
       chassis: CHASSIS_LIST[myKart.chassisIdx].id,
-      paint: KART_PAINTS[myKart.paintIdx].id,
-      hat: HAT_LIST[myKart.hatIdx].id
+      paint: KART_PAINTS[myKart.paintIdx].id
     };
   }
 
@@ -324,7 +281,6 @@
     const activePaint = KART_PAINTS[myKart.paintIdx];
     chassisNameLabel.textContent = CHASSIS_LIST[myKart.chassisIdx].name;
     paintNameLabel.textContent = activePaint.name;
-    hatNameLabel.textContent = HAT_LIST[myKart.hatIdx].name;
     const paintRow = document.getElementById("paintClsRow");
     if (paintRow && activePaint) {
       paintRow.style.setProperty("--active-paint-color", activePaint.primary);
@@ -353,19 +309,21 @@
       const dir = Number(btn.dataset.dir);
       if (part === "chassis") {
         myKart.chassisIdx = (myKart.chassisIdx + dir + CHASSIS_LIST.length) % CHASSIS_LIST.length;
+        updateCustomizerLabels();
       } else if (part === "paint") {
         myKart.paintIdx = (myKart.paintIdx + dir + KART_PAINTS.length) % KART_PAINTS.length;
-      } else if (part === "hat") {
-        myKart.hatIdx = (myKart.hatIdx + dir + HAT_LIST.length) % HAT_LIST.length;
+        updateCustomizerLabels();
+      } else if (part === "duration") {
+        selectedDurationIdx = (selectedDurationIdx + dir + DURATION_OPTIONS.length) % DURATION_OPTIONS.length;
+        try { localStorage.setItem("typekart_duration_sec", String(DURATION_OPTIONS[selectedDurationIdx].sec)); } catch (_err) {}
+        syncDurationUI();
       }
-      updateCustomizerLabels();
     });
   });
 
   randomizeKartBtn.addEventListener("click", () => {
     myKart.chassisIdx = Math.floor(Math.random() * CHASSIS_LIST.length);
     myKart.paintIdx = Math.floor(Math.random() * KART_PAINTS.length);
-    myKart.hatIdx = Math.floor(Math.random() * HAT_LIST.length);
     nicknameInput.value = window.WordGenerator.generateRacerName();
     updateCustomizerLabels();
   });
@@ -373,8 +331,8 @@
   updateCustomizerLabels();
 
   // Initialize 3D immediately if module already loaded, or as soon as module finishes!
-  initHybrid3D();
-  window.addEventListener("typekart3d:ready", initHybrid3D);
+  init3D();
+  window.addEventListener("typekart3d:ready", init3D);
 
   // ==================== CLIENT MATCH STATE ====================
 
@@ -388,8 +346,7 @@
   let inkTimeout = null;
 
   // Live animation state
-  let trackScrollDist = 0;
-  let playerLaneX = 0;       // -1..1 logical lane for 3D & 2D
+  let playerLaneX = 0;       // -1..1 logical lane for 3D
   let swerveLaneTarget = 0;
   let swerveUntil = 0;
   let myCurrentRank = 1;
@@ -399,7 +356,6 @@
 
   // Smooth client-side dead-reckoning state for zero-step realtime rival movement
   const RIVAL_LANES_3D = [-3.6, 3.6, -1.9, 1.9, -4.6, 4.6];
-  const RIVAL_LANES_2D = [-0.46, 0.46, -0.26, 0.26, -0.64, 0.64];
   const visualRivals = new Map();
   const rivalLabelNodes = new Map();
   let overtakeBubbleEl = null;
@@ -530,8 +486,7 @@
         ...p,
         distance: st.visualDist,
         speedKmh: st.visualSpeed,
-        laneX: RIVAL_LANES_3D[stableIdx % RIVAL_LANES_3D.length],
-        lane2D: RIVAL_LANES_2D[stableIdx % RIVAL_LANES_2D.length]
+        laneX: RIVAL_LANES_3D[stableIdx % RIVAL_LANES_3D.length]
       };
     });
   }
@@ -609,26 +564,40 @@
       if (el) el.classList.toggle("hidden", k !== viewKey);
     });
     if (viewKey === "match") {
-      resize2DCanvas();
-      syncRenderModeUI();
       ensureRace3DInitialized();
     }
   }
 
+  let homeAlertTimer = null;
+
   function showHomeAlert(msg, isInfo = false) {
+    if (!homeAlertEl) return;
     homeAlertEl.textContent = msg;
     homeAlertEl.classList.toggle("alert-info", isInfo);
     homeAlertEl.classList.remove("hidden");
+    homeAlertEl.style.animation = "none";
+    requestAnimationFrame(() => {
+      homeAlertEl.style.animation = "";
+    });
+    clearTimeout(homeAlertTimer);
+    homeAlertTimer = setTimeout(() => {
+      homeAlertEl.classList.add("hidden");
+    }, 3600);
   }
 
   function clearHomeAlert() {
-    homeAlertEl.classList.add("hidden");
+    clearTimeout(homeAlertTimer);
+    if (homeAlertEl) homeAlertEl.classList.add("hidden");
+  }
+
+  if (homeAlertEl) {
+    homeAlertEl.addEventListener("click", clearHomeAlert);
   }
 
   function getJoinPayload() {
     const name = nicknameInput.value.trim() || window.WordGenerator.generateRacerName();
     nicknameInput.value = name;
-    return { name, device: deviceType, kart: getKartConfig() };
+    return { name, device: deviceType, kart: getKartConfig(), durationSec: DURATION_OPTIONS[selectedDurationIdx].sec };
   }
 
   function ordinal(n) {
@@ -805,7 +774,8 @@
   }
 
   function renderLobby(state) {
-    lobbyModeLabelEl.textContent = state.isPrivate ? "Private Match" : "Public Match";
+    const durLabel = state.matchDurationMs ? ` · ${formatDurationLabel(Math.round(state.matchDurationMs / 1000))}` : "";
+    lobbyModeLabelEl.textContent = `${state.isPrivate ? "Private Match" : "Public Match"}${durLabel}`;
     lobbyRoomCodeEl.textContent = state.id;
 
     const roomUrl = `${window.location.origin}/room/${state.id}`;
@@ -825,11 +795,12 @@
       if (p) {
         const isHost = p.id === state.hostId;
         const meTag = p.id === socket.id ? " (You)" : "";
+        const paint = getPaintById(p.kart && p.kart.paint);
         rowsHtml.push(`
           <li class="racer-item">
             <div class="racer-item-left">
               <span class="racer-slot-num">${idx + 1}</span>
-              <canvas class="racer-thumb" data-thumb-idx="${idx}" width="104" height="72"></canvas>
+              <span class="racer-thumb" style="background:${paint.primary};"></span>
               <span class="racer-name-text">${escapeHtml(p.name)}${meTag}</span>
             </div>
             <div class="racer-status-col">
@@ -858,14 +829,6 @@
     }
 
     lobbyPlayerListEl.innerHTML = rowsHtml.join("");
-
-    state.players.forEach((p, idx) => {
-      const thumb = lobbyPlayerListEl.querySelector(`canvas[data-thumb-idx="${idx}"]`);
-      if (!thumb) return;
-      const tCtx = thumb.getContext("2d");
-      tCtx.clearRect(0, 0, thumb.width, thumb.height);
-      drawKart(tCtx, 52, 60, 0.72, p.kart, { speedRatio: 0.3, status: "normal", timeSec: 0 });
-    });
 
     const canStartEarly = state.isPrivate && state.hostId === socket.id;
     startNowBtn.classList.toggle("hidden", !canStartEarly);
@@ -1001,92 +964,7 @@
       .join("");
   }
 
-  // ==================== 60FPS ANIMATION LOOP (HYBRID 3D + 2D FALLBACK) ====================
-
-  function render2DFallbackRace(ts, dt, timeSec, metrics, myDist, smoothRivals, meRecord) {
-    resize2DCanvas();
-    const isPlaying = currentRoom.phase === "playing";
-    const speedRatio = isPlaying ? Math.max(0.08, Math.min(1.35, metrics.speedKmh / 145)) : 0;
-    trackScrollDist += speedRatio * dt * 8.4;
-    const curve = isPlaying ? Math.sin(trackScrollDist * 0.085) * 0.72 : 0;
-
-    // Show approaching 2D Mystery / Mimic cube synced to active inline timed word!
-    const visibleBoxes = [];
-    if (isPlaying && metrics.activeSpecial && metrics.activeSpecial.fuseRatio > 0) {
-      visibleBoxes.push({
-        id: metrics.activeSpecial.id,
-        lane: metrics.activeSpecial.lane || 0,
-        isMimic: metrics.activeSpecial.kind === "bait",
-        progress: 1 - metrics.activeSpecial.fuseRatio * 0.78,
-        locked: false
-      });
-    }
-
-    drawTrackScene(raceCtx, raceCanvas.width, raceCanvas.height, {
-      distance: trackScrollDist,
-      curve,
-      overdrive: Boolean(currentRoom.overdrive),
-      timeSec,
-      itemBoxes: visibleBoxes
-    });
-
-    const horizonY = raceCanvas.height * 0.36;
-    const roadHeight = raceCanvas.height - horizonY;
-
-    const rivalsToDraw = smoothRivals
-      .map((p) => {
-        const deltaMeters = p.distance - myDist;
-        const pDepth = Math.max(0.14, Math.min(0.95, 0.78 - deltaMeters * 0.0028));
-        return { player: p, pDepth, laneSpread: p.lane2D };
-      })
-      .sort((a, b) => a.pDepth - b.pDepth);
-
-    for (const item of rivalsToDraw) {
-      const p = item.pDepth;
-      const y = horizonY + p * p * roadHeight;
-      const bend = curve * Math.pow(1 - p, 2.2) * raceCanvas.width * 0.34;
-      const halfW = raceCanvas.width * (0.045 + p * 0.44);
-      const x = raceCanvas.width * 0.5 + bend + item.laneSpread * halfW;
-
-      drawKart(raceCtx, x, y, p * 1.15, item.player.kart, {
-        steer: curve * 0.7,
-        speedRatio: Math.min(1.2, (item.player.speedKmh || 40) / 145),
-        status: item.player.status || "normal",
-        timeSec,
-        name: item.player.name
-      });
-    }
-
-    const playerX = raceCanvas.width * 0.5 + playerLaneX * (raceCanvas.width * 0.22);
-    const playerY = raceCanvas.height * 0.89;
-
-    drawKart(raceCtx, playerX, playerY, 1.32, getKartConfig(), {
-      steer: curve * 0.6 + (swerveLaneTarget - playerLaneX) * 0.6,
-      speedRatio,
-      status: meRecord ? meRecord.status : "normal",
-      timeSec
-    });
-
-    if (overtakeQuip && ts < overtakeQuipUntil) {
-      raceCtx.save();
-      raceCtx.font = "900 15px system-ui, sans-serif";
-      const tw = raceCtx.measureText(overtakeQuip + "!").width + 20;
-      const bx = playerX - tw / 2;
-      const by = playerY - 135;
-      raceCtx.fillStyle = "#F2B705";
-      raceCtx.strokeStyle = "#17161B";
-      raceCtx.lineWidth = 2.4;
-      raceCtx.beginPath();
-      raceCtx.roundRect(bx, by, tw, 26, 8);
-      raceCtx.fill();
-      raceCtx.stroke();
-      raceCtx.fillStyle = "#17161B";
-      raceCtx.textAlign = "center";
-      raceCtx.textBaseline = "middle";
-      raceCtx.fillText(overtakeQuip + "!", playerX, by + 13);
-      raceCtx.restore();
-    }
-  }
+  // ==================== 60FPS 3D ANIMATION LOOP ====================
 
   function ensureLobbyClouds3D() {
     if (!webglAvailable || !lobbyClouds3dMount || !window.TypeKart3D || !window.TypeKart3D.createLobbyClouds3D) {
@@ -1103,19 +981,9 @@
     lastFrameTs = ts;
     const timeSec = ts / 1000;
 
-    // 1. Animate Home Garage Preview (3D Rotating Floating Island or 2D Canvas fallback)
-    if (!views.home.classList.contains("hidden")) {
-      if (webglAvailable && use3DMode && garage3d) {
-        garage3d.render(timeSec);
-      } else {
-        homeKartCtx.clearRect(0, 0, homeKartCanvas.width, homeKartCanvas.height);
-        drawKart(homeKartCtx, 120, 146, 1.38, getKartConfig(), {
-          steer: Math.sin(timeSec * 1.4) * 0.35,
-          speedRatio: 0.45,
-          status: "normal",
-          timeSec
-        });
-      }
+    // 1. Animate Home Garage Preview (3D Rotating Floating Island)
+    if (!views.home.classList.contains("hidden") && garage3d) {
+      garage3d.render(timeSec);
     }
 
     // 1b. Animate Waiting Room 3D Low-Poly Floating Clouds over background image
@@ -1124,7 +992,7 @@
       if (clouds) clouds.render(timeSec);
     }
 
-    // 2. Animate Full-Screen Third-Person Live Race (Hybrid 3D or 2D Fallback)
+    // 2. Animate Full-Screen Third-Person Live 3D Race
     if (!views.match.classList.contains("hidden") && currentRoom) {
       const metrics = engine.getMetrics(ts);
       const players = currentRoom.players || [];
@@ -1146,7 +1014,7 @@
 
       const smoothRivals = buildSmoothRivals(players, dt, ts, isPlaying);
 
-      if (webglAvailable && use3DMode && race3d && !race3d.isLost()) {
+      if (race3d && !race3d.isLost()) {
         const result = race3d.renderFrame({
           dt,
           timeSec,
@@ -1163,15 +1031,7 @@
 
         if (result.ok) {
           render3DRivalLabels(result.labels, ts);
-        } else {
-          // Automatic graceful fallback to 2D Canvas if WebGL context drops mid-race!
-          use3DMode = false;
-          webglAvailable = false;
-          syncRenderModeUI();
-          render2DFallbackRace(ts, dt, timeSec, metrics, localVisualDist, smoothRivals, meRecord);
         }
-      } else {
-        render2DFallbackRace(ts, dt, timeSec, metrics, localVisualDist, smoothRivals, meRecord);
       }
     }
 
@@ -1254,12 +1114,11 @@
             syncThemeUI();
           }
         }
-        trackScrollDist = 0;
         playerLaneX = 0;
         swerveLaneTarget = 0;
         swerveUntil = 0;
         resetVisualRaceState();
-        engine.prepareMatch(state.seed);
+        engine.prepareMatch(state.seed, state.matchDurationMs || 60000);
       }
       syncRemoteTargets(state.players, performance.now());
       renderMiniStandings(state.players);

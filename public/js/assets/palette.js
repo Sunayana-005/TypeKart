@@ -110,6 +110,16 @@
     "#7D3AC1"
   ];
 
+  const CHASSIS_LIST = [
+    { id: "street", name: "Oobi Kart" },
+    { id: "wedge", name: "Scuderia F1" },
+    { id: "buggy", name: "Ooli Kart" },
+    { id: "hover", name: "Cyber Formula" },
+    { id: "cart", name: "Oodi Kart" },
+    { id: "oopi", name: "Oopi Kart" },
+    { id: "oozi", name: "Oozi Kart" }
+  ];
+
   function getPaintById(paintId) {
     return KART_PAINTS.find((p) => p.id === paintId) || KART_PAINTS[0];
   }
@@ -117,6 +127,7 @@
   window.TypeKartPalette = {
     UI_TOKENS,
     KART_PAINTS,
+    CHASSIS_LIST,
     OVERDRIVE_ROAD_BANDS,
     getPaintById
   };
