@@ -149,8 +149,10 @@
   })();
   let garage3d = null;
   let lobbyClouds3d = null;
+  let resultsClouds3d = null;
   let race3d = null;
   const lobbyClouds3dMount = document.getElementById("lobbyClouds3dMount");
+  const resultsClouds3dMount = document.getElementById("resultsClouds3dMount");
 
   function syncThemeUI() {
     const label = THEME_LABELS[sceneTheme] || THEME_LABELS.cyber;
@@ -976,6 +978,16 @@
     return lobbyClouds3d;
   }
 
+  function ensureResultsClouds3D() {
+    if (!webglAvailable || !resultsClouds3dMount || !window.TypeKart3D || !window.TypeKart3D.createLobbyClouds3D) {
+      return null;
+    }
+    if (!resultsClouds3d) {
+      resultsClouds3d = window.TypeKart3D.createLobbyClouds3D(resultsClouds3dMount);
+    }
+    return resultsClouds3d;
+  }
+
   function animateApp(ts) {
     const dt = Math.min(0.05, Math.max(0.004, (ts - lastFrameTs) / 1000));
     lastFrameTs = ts;
@@ -990,6 +1002,12 @@
     if (!views.lobby.classList.contains("hidden")) {
       const clouds = ensureLobbyClouds3D();
       if (clouds) clouds.render(timeSec);
+    }
+
+    // 1c. Animate Leaderboard 3D Low-Poly Floating Clouds over background image
+    if (!views.results.classList.contains("hidden")) {
+      const rClouds = ensureResultsClouds3D();
+      if (rClouds) rClouds.render(timeSec);
     }
 
     // 2. Animate Full-Screen Third-Person Live 3D Race

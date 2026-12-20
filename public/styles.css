@@ -2566,20 +2566,131 @@ input[type="text"].cls-code-input:focus {
   letter-spacing: 0.04em;
 }
 
-/* ==================== VIEW 4: RESULTS & SELF-DESTRUCT ==================== */
-.results-card {
+/* ==================== VIEW 4: LOW-POLY SKY LEADERBOARD ==================== */
+#view-results.view-results-sky {
+  position: relative;
+  min-height: 100vh;
   width: 100%;
-  max-width: 1040px;
-  padding: 32px 34px;
-  border-width: 3px;
-  border-radius: 20px;
-  box-shadow: 8px 8px 0 var(--ink);
+  padding: 120px 20px 36px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: #3A8FD6;
+  background-image: url("/images/leaderboard-bg.jpg");
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+.results-sky-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.results-clouds-3d-mount {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.results-clouds-3d-mount canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.results-card {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 900px;
+  padding: 58px 32px 24px;
+  background: linear-gradient(180deg, rgba(249, 253, 255, 0.94) 0%, rgba(235, 245, 255, 0.92) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2.5px solid #FFFFFF;
+  border-radius: 22px;
+  box-shadow:
+    0 24px 48px -16px rgba(18, 62, 118, 0.42),
+    0 6px 0 rgba(164, 198, 228, 0.62),
+    inset 0 2px 0 rgba(255, 255, 255, 0.96);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Overlapping Racing Tire + Gold Checkered Flags + LEADERBOARD Ribbon */
+.results-crest-wrap {
+  position: absolute;
+  top: -116px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.results-crest-svg {
+  width: 310px;
+  height: auto;
+  display: block;
+  margin-bottom: -24px;
+  filter: drop-shadow(0 8px 14px rgba(18, 52, 98, 0.28));
+}
+
+.results-ribbon {
+  position: relative;
+  padding: 9px 48px 10px;
+  border-radius: 12px;
+  border: 2px solid #B7CEE3;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E1EDF8 100%);
+  color: #1F3550;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.1vw, 2.05rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+  box-shadow:
+    0 5px 0 #A9C2D9,
+    0 12px 22px -8px rgba(20, 56, 102, 0.36),
+    inset 0 2px 0 #FFFFFF;
+}
+
+.results-ribbon::before,
+.results-ribbon::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  width: 24px;
+  height: 76%;
+  background: linear-gradient(180deg, #E2EEF9 0%, #C4D8EB 100%);
+  z-index: -1;
+  border: 2px solid #A4BDD6;
+}
+
+.results-ribbon::before {
+  left: -18px;
+  border-radius: 5px 0 0 5px;
+  transform: skewY(-10deg);
+}
+
+.results-ribbon::after {
+  right: -18px;
+  border-radius: 0 5px 5px 0;
+  transform: skewY(10deg);
 }
 
 .results-timer-row {
+  position: absolute;
+  top: 14px;
+  right: 18px;
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -2589,103 +2700,267 @@ input[type="text"].cls-code-input:focus {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 64px;
-  padding: 7px 14px;
+  min-width: 58px;
+  padding: 5px 12px;
   border-radius: 999px;
-  border: 1.5px solid var(--ink-line);
-  background: var(--paper-bg);
-  color: var(--ink);
+  border: 1.5px solid #C8DBEE;
+  background: #FFFFFF;
+  color: #314C6B;
   font-family: var(--font-mono);
-  font-size: 1.18rem;
+  font-size: 0.92rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  box-shadow: var(--shadow-soft);
+  box-shadow: 0 3px 0 #C4D8EC;
 }
 
+/* 3 Chamfered / Beveled Award Badges (Gold, Ice Blue, Lavender) */
 .awards-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 14px;
 }
 
 .award-card {
-  background: var(--paper-bg);
-  border: 1.5px solid var(--ink-line);
-  border-radius: 18px;
-  padding: 13px;
+  position: relative;
+  border-radius: 14px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  box-shadow: var(--shadow-soft);
+  gap: 11px;
+  border: 2px solid #B7CEE6;
+  background: linear-gradient(180deg, #F0F6FC 0%, #D4E4F5 100%);
+  box-shadow:
+    0 4px 0 #9FB9D6,
+    0 10px 18px -10px rgba(24, 62, 108, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 0.78);
 }
 
-.award-winner { background: #FEF3C7; }
-.award-trap { background: #F4ECFB; border-color: var(--plum); }
+.award-winner {
+  border-color: #DDA730;
+  background: linear-gradient(180deg, #FFF1AE 0%, #F7D469 100%);
+  box-shadow:
+    0 4px 0 #C8901E,
+    0 10px 18px -10px rgba(132, 88, 14, 0.34),
+    inset 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+
+.award-sabotaged {
+  border-color: #9FB9D8;
+  background: linear-gradient(180deg, #F1F6FC 0%, #D1E1F2 100%);
+  box-shadow:
+    0 4px 0 #8BA8C8,
+    0 10px 18px -10px rgba(32, 68, 112, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+
+.award-trap {
+  border-color: #B98AE8;
+  background: linear-gradient(180deg, #F8F0FF 0%, #E1C8FB 100%);
+  box-shadow:
+    0 4px 0 #9E6AD4,
+    0 10px 18px -10px rgba(96, 48, 148, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.78);
+}
+
+.award-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.award-icon svg {
+  width: 34px;
+  height: 34px;
+}
 
 .award-label {
   display: block;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--ink-soft);
-  margin-bottom: 3px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #465B74;
+  margin-bottom: 1px;
 }
 
 .award-name {
-  font-size: 1.24rem;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
   font-weight: 900;
-  line-height: 1.2;
+  color: #1F324B;
+  line-height: 1.18;
 }
 
-.table-wrap { overflow-x: auto; }
+/* Rounded Beveled Scoreboard Table */
+.results-table-panel {
+  overflow-x: auto;
+  background: #DCEAF6;
+  border: 2px solid #C8DCEE;
+  border-radius: 16px;
+  padding: 0 10px 8px;
+  box-shadow: inset 0 2px 6px rgba(42, 86, 134, 0.08);
+}
 
 .results-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 1.12rem;
+  border-collapse: separate;
+  border-spacing: 0 7px;
+  font-size: 0.96rem;
   font-variant-numeric: tabular-nums;
 }
 
-.results-table th,
-.results-table td {
+.results-table thead th {
+  padding: 10px 12px 6px;
   text-align: left;
-  padding: 14px 12px;
-  border-bottom: 2px solid var(--paper-tint);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #4B6684;
+  border: 0;
 }
 
-.results-table th {
-  font-size: 0.92rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
-  font-weight: 800;
+.results-table tbody tr {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FC 100%);
+  box-shadow: 0 3px 0 #C3D7EA, 0 6px 10px -8px rgba(32, 68, 110, 0.22);
+}
+
+.results-table tbody td {
+  text-align: left;
+  padding: 11px 12px;
+  border-top: 1.5px solid #C8DCEE;
+  border-bottom: 1.5px solid #C8DCEE;
+  color: #1E324B;
+  font-weight: 700;
+}
+
+.results-table tbody td:first-child {
+  border-left: 1.5px solid #C8DCEE;
+  border-radius: 11px 0 0 11px;
+  font-family: var(--font-display);
+  color: #4B6684;
+}
+
+.results-table tbody td:last-child {
+  border-right: 1.5px solid #C8DCEE;
+  border-radius: 0 11px 11px 0;
+}
+
+.results-table tbody tr:first-child td:first-child {
+  color: #C88412;
+  font-weight: 900;
+}
+
+.results-table tbody tr.is-me {
+  background: linear-gradient(180deg, #FFF3BF 0%, #FFE085 100%);
+  box-shadow: 0 3px 0 #DCAC44;
+}
+
+.results-table tbody tr.is-me td {
+  border-top-color: #E8BF5A;
+  border-bottom-color: #E8BF5A;
+}
+
+.results-table tbody tr.is-me td:first-child {
+  border-left-color: #E8BF5A;
+  color: #8F5B08;
+}
+
+.results-table tbody tr.is-me td:last-child {
+  border-right-color: #E8BF5A;
 }
 
 .results-table td.num {
-  font-family: var(--font-mono);
-  font-size: 1.16rem;
-  font-weight: 800;
-}
-
-.results-table tr.is-me {
-  background: #FEF3C7;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 900;
 }
 
 .results-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   gap: 14px;
-}
-
-.results-footer .btn {
-  padding: 12px 22px;
-  font-size: 1.02rem;
+  flex-wrap: wrap;
 }
 
 .results-note {
-  font-size: 0.96rem;
-  font-weight: 600;
-  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #546B84;
+}
+
+.results-back-btn {
+  appearance: none;
+  border: 2px solid #BCCFE2;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E6EFF8 100%);
+  color: #243A54;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  padding: 10px 22px;
+  cursor: pointer;
+  box-shadow:
+    0 4px 0 #B3C8DD,
+    0 8px 14px -8px rgba(32, 68, 110, 0.28),
+    inset 0 2px 0 #FFFFFF;
+  transition: transform 100ms ease, box-shadow 100ms ease, filter 120ms ease;
+}
+
+.results-back-btn:hover {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+}
+
+.results-back-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #B3C8DD;
+}
+
+@media (max-width: 780px) {
+  #view-results.view-results-sky {
+    padding: 112px 12px 24px;
+    justify-content: flex-start;
+  }
+
+  .results-card {
+    padding: 50px 14px 18px;
+  }
+
+  .results-crest-wrap {
+    top: -94px;
+  }
+
+  .results-crest-svg {
+    width: 240px;
+    margin-bottom: -20px;
+  }
+
+  .results-ribbon {
+    padding: 7px 28px 8px;
+    font-size: 1.32rem;
+  }
+
+  .results-ribbon::before,
+  .results-ribbon::after {
+    display: none;
+  }
+
+  .awards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .results-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .results-back-btn {
+    width: 100%;
+  }
 }
 
 /* Shred Overlay */

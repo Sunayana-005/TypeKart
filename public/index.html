@@ -366,9 +366,77 @@
       </div>
     </main>
 
-    <!-- ==================== VIEW 4: PHOTO-FINISH PODIUM ==================== -->
-    <main id="view-results" class="view hidden">
-      <section class="comic-card results-card">
+    <!-- ==================== VIEW 4: LOW-POLY SKY LEADERBOARD ==================== -->
+    <main id="view-results" class="view view-results-sky hidden">
+      <!-- Background Layer: User's sky + floating islands image + live 3D floating clouds -->
+      <div class="results-sky-bg" aria-hidden="true">
+        <div id="resultsClouds3dMount" class="results-clouds-3d-mount"></div>
+      </div>
+
+      <section class="results-card">
+        <!-- Overlapping Racing Tire + Gold Checkered Flags + LEADERBOARD Ribbon -->
+        <div class="results-crest-wrap">
+          <svg class="results-crest-svg" viewBox="0 0 360 116" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Left gold-and-white checkered racing flag -->
+            <g transform="translate(88, 66) rotate(-20)">
+              <line x1="0" y1="36" x2="0" y2="-56" stroke="#8C9FB5" stroke-width="5" stroke-linecap="round"/>
+              <line x1="-1.5" y1="36" x2="-1.5" y2="-56" stroke="#C8D8EA" stroke-width="2" stroke-linecap="round"/>
+              <path d="M2 -52 Q-28 -58 -58 -44 L-58 -4 Q-28 -18 2 -12 Z" fill="#FFFFFF" stroke="#B88B28" stroke-width="2.2"/>
+              <clipPath id="lbFlagL"><path d="M2 -52 Q-28 -58 -58 -44 L-58 -4 Q-28 -18 2 -12 Z"/></clipPath>
+              <g clip-path="url(#lbFlagL)" fill="#F7C443">
+                <rect x="-58" y="-56" width="12" height="12"/>
+                <rect x="-34" y="-56" width="12" height="12"/>
+                <rect x="-10" y="-56" width="12" height="12"/>
+                <rect x="-46" y="-44" width="12" height="12"/>
+                <rect x="-22" y="-44" width="12" height="12"/>
+                <rect x="-58" y="-32" width="12" height="12"/>
+                <rect x="-34" y="-32" width="12" height="12"/>
+                <rect x="-10" y="-32" width="12" height="12"/>
+                <rect x="-46" y="-20" width="12" height="12"/>
+                <rect x="-22" y="-20" width="12" height="12"/>
+              </g>
+            </g>
+            <!-- Right gold-and-white checkered racing flag -->
+            <g transform="translate(272, 66) rotate(20)">
+              <line x1="0" y1="36" x2="0" y2="-56" stroke="#8C9FB5" stroke-width="5" stroke-linecap="round"/>
+              <line x1="1.5" y1="36" x2="1.5" y2="-56" stroke="#C8D8EA" stroke-width="2" stroke-linecap="round"/>
+              <path d="M-2 -52 Q28 -58 58 -44 L58 -4 Q28 -18 -2 -12 Z" fill="#FFFFFF" stroke="#B88B28" stroke-width="2.2"/>
+              <clipPath id="lbFlagR"><path d="M-2 -52 Q28 -58 58 -44 L58 -4 Q28 -18 -2 -12 Z"/></clipPath>
+              <g clip-path="url(#lbFlagR)" fill="#F7C443">
+                <rect x="-2" y="-56" width="12" height="12"/>
+                <rect x="22" y="-56" width="12" height="12"/>
+                <rect x="46" y="-56" width="12" height="12"/>
+                <rect x="10" y="-44" width="12" height="12"/>
+                <rect x="34" y="-44" width="12" height="12"/>
+                <rect x="-2" y="-32" width="12" height="12"/>
+                <rect x="22" y="-32" width="12" height="12"/>
+                <rect x="46" y="-32" width="12" height="12"/>
+                <rect x="10" y="-20" width="12" height="12"/>
+                <rect x="34" y="-20" width="12" height="12"/>
+              </g>
+            </g>
+            <!-- Center low-poly racing tire & alloy rim -->
+            <g transform="translate(180, 66)">
+              <circle r="54" fill="#3B4554" stroke="#242C38" stroke-width="3"/>
+              <circle r="44" fill="#525F73"/>
+              <circle r="33" fill="#B9CBE0" stroke="#788FA8" stroke-width="2.5"/>
+              <circle r="27" fill="#DCE8F5"/>
+              <!-- Alloy spokes -->
+              <polygon points="-6,-27 6,-27 4,-6 -4,-6" fill="#9BB1C9"/>
+              <polygon points="-6,-27 6,-27 4,-6 -4,-6" transform="rotate(72)" fill="#8CA3BC"/>
+              <polygon points="-6,-27 6,-27 4,-6 -4,-6" transform="rotate(144)" fill="#8CA3BC"/>
+              <polygon points="-6,-27 6,-27 4,-6 -4,-6" transform="rotate(216)" fill="#9BB1C9"/>
+              <polygon points="-6,-27 6,-27 4,-6 -4,-6" transform="rotate(288)" fill="#A9BED6"/>
+              <circle r="10" fill="#A9BFD6" stroke="#6E849C" stroke-width="2"/>
+              <circle r="4.5" fill="#DCE8F5"/>
+            </g>
+          </svg>
+          <div class="results-ribbon">
+            <span>LEADERBOARD</span>
+          </div>
+        </div>
+
+        <!-- Subtle redirect countdown pill tucked cleanly on top-right card corner -->
         <div class="results-timer-row">
           <strong id="selfDestructSeconds" class="results-timer-pill" aria-label="Redirect timer">15s</strong>
         </div>
@@ -381,7 +449,7 @@
               <strong id="winnerName" class="award-name">—</strong>
             </div>
           </div>
-          <div class="award-card">
+          <div class="award-card award-sabotaged">
             <div id="awardShellIcon" class="award-icon"></div>
             <div>
               <span class="award-label">Most Sabotaged</span>
@@ -397,7 +465,7 @@
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap results-table-panel">
           <table class="results-table">
             <thead>
               <tr>
@@ -415,7 +483,8 @@
         </div>
 
         <div class="results-footer">
-          <button id="returnHomeNowBtn" class="btn btn-outline" type="button">Back to Garage</button>
+          <span class="results-note">All scores, karts, and room state vanish from RAM at 0s.</span>
+          <button id="returnHomeNowBtn" class="results-back-btn" type="button">Back to Garage</button>
         </div>
       </section>
     </main>
