@@ -8,6 +8,7 @@
 
 const {
   CIRCUITS,
+  THEME_KEYS,
   generateRacerName,
   generateInlineWordStream
 } = require("./wordGenerator");
@@ -157,7 +158,12 @@ function broadcastRoomState(io, room) {
   io.to(room.id).emit("room:state", buildRoomSnapshot(room));
 }
 
-function createRoom(io, isPrivate, hostSocketId, requestedDurationMs) {
+function resolveCircuitIndex(rawTheme) {
+  const idx = THEME_KEYS.indexOf(rawTheme);
+  return idx >= 0 ? idx : Math.floor(Math.random() * CIRCUITS.length);
+}
+
+function createRoom(io, isPrivate, hostSocketId, requestedDurationMs, requestedTheme) {
   const id = generateRoomCode();
   const now = Date.now();
   const seed = Math.floor(100000 + Math.random() * 899999);
@@ -174,7 +180,7 @@ function createRoom(io, isPrivate, hostSocketId, requestedDurationMs) {
     hostId: hostSocketId,
     phase: "lobby", // lobby | countdown | playing | results
     seed,
-    circuitIndex: Math.floor(Math.random() * CIRCUITS.length),
+    circuitIndex: resolveCircuitIndex(requestedTheme),
     matchDurationMs,
     overdrive: false,
     matchStartedAt: 0,
@@ -184,6 +190,7 @@ function createRoom(io, isPrivate, hostSocketId, requestedDurationMs) {
     claimedGates: new Set(),
     players: new Map(),
     botDistances: new Map(),
+    playerThemes: new Map(),
     nextSlotIndex: 0,
     timeouts: new Set(),
     intervals: new Set(),
@@ -218,11 +225,17 @@ function attachSocketToRoom(io, socket, room, playerInfo) {
   const slotIndex = room.nextSlotIndex++;
   const player = createPlayerRecord(socket.id, playerInfo, slotIndex, false);
   room.players.set(socket.id, player);
+  if (THEME_KEYS.includes(playerInfo.theme)) {
+    room.playerThemes.set(socket.id, playerInfo.theme);
+  }
   socket.data.roomId = room.id;
   socket.join(room.id);
 
   if (!room.hostId) {
     room.hostId = socket.id;
+  }
+  if (room.hostId === socket.id && room.phase === "lobby" && THEME_KEYS.includes(playerInfo.theme)) {
+    room.circuitIndex = THEME_KEYS.indexOf(playerInfo.theme);
   }
 
   broadcastRoomState(io, room);
@@ -245,7 +258,7 @@ function joinPublicRoom(io, socket, playerInfo = {}) {
   }
 
   if (!openRoom) {
-    openRoom = createRoom(io, false, socket.id, targetDurationMs);
+    openRoom = createRoom(io, false, socket.id, targetDurationMs, playerInfo.theme);
   }
 
   attachSocketToRoom(io, socket, openRoom, playerInfo);
@@ -259,7 +272,7 @@ function joinPublicRoom(io, socket, playerInfo = {}) {
 
 function createPrivateRoom(io, socket, playerInfo = {}) {
   const targetDurationMs = sanitizeMatchDurationMs(playerInfo.durationSec || playerInfo.matchDurationMs);
-  const room = createRoom(io, true, socket.id, targetDurationMs);
+  const room = createRoom(io, true, socket.id, targetDurationMs, playerInfo.theme);
   attachSocketToRoom(io, socket, room, playerInfo);
   return room;
 }
@@ -706,6 +719,7 @@ function destroyRoom(io, roomId, reason = "self_destruct") {
 
   room.players.clear();
   room.botDistances.clear();
+  room.playerThemes.clear();
   room.claimedGates.clear();
   rooms.delete(roomId);
   console.log(`[SELF-DESTRUCT] Room ${roomId} wiped from RAM (${reason}) | Active rooms: ${rooms.size}`);
@@ -716,6 +730,7 @@ function removePlayerFromRoom(io, socket, roomId) {
   if (!room) return;
 
   room.players.delete(socket.id);
+  room.playerThemes.delete(socket.id);
   socket.leave(roomId);
   socket.data.roomId = null;
 
@@ -727,6 +742,10 @@ function removePlayerFromRoom(io, socket, roomId) {
 
   if (room.hostId === socket.id) {
     room.hostId = remainingHumans[0].id;
+    const newHostTheme = room.playerThemes.get(room.hostId);
+    if (room.phase === "lobby" && THEME_KEYS.includes(newHostTheme)) {
+      room.circuitIndex = THEME_KEYS.indexOf(newHostTheme);
+    }
   }
 
   broadcastRoomState(io, room);

@@ -134,7 +134,7 @@
     cyber:   { long: "Cyberpunk", short: "Cyber" },
     riviera: { long: "Riviera GP", short: "Riviera" },
     orbital: { long: "Orbital Star", short: "Orbital" },
-    frost:   { long: "Alpine Frost", short: "Frost" },
+    frost:   { long: "Frost", short: "Frost" },
     haunted: { long: "Haunted", short: "Haunted" },
     corsair: { long: "Corsair Bay", short: "Corsair" },
     castle:  { long: "Royal Castle", short: "Castle" }
@@ -599,7 +599,13 @@
   function getJoinPayload() {
     const name = nicknameInput.value.trim() || window.WordGenerator.generateRacerName();
     nicknameInput.value = name;
-    return { name, device: deviceType, kart: getKartConfig(), durationSec: DURATION_OPTIONS[selectedDurationIdx].sec };
+    return {
+      name,
+      device: deviceType,
+      kart: getKartConfig(),
+      durationSec: DURATION_OPTIONS[selectedDurationIdx].sec,
+      theme: sceneTheme
+    };
   }
 
   function ordinal(n) {

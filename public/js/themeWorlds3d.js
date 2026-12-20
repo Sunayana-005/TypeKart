@@ -6,7 +6,7 @@
  * water/aurora/planet/moon centerpieces, and live ambient particle systems:
  *   - riviera : Riviera Sunburst GP (Mediterranean Sea Water + Limestone Cliffs + Grandstands)
  *   - orbital : Orbital Starway (Cosmic Nebula + Ringed Gas Giant + Starfighters + Warp Streaks)
- *   - frost   : Alpine Frost Circuit (Animated Aurora Borealis + Snow Peaks + Falling 3D Snow)
+ *   - frost   : Winter Frost Circuit (Christmas Night + Aurora Borealis + Snow Peaks + Santa Sleigh)
  *   - haunted : Haunted Pumpkin Turnpike (Glowing Harvest Moon + Eerie Mist + Green Fireflies)
  *   - corsair : Corsair Lagoon Causeway (Dual-Side Ocean Water + Wooden Pier + Bobbing Galleons)
  *   - castle  : Royal Castle Courtyard (Golden-Hour Kingdom Sunset + Distant Turrets + Embers)
@@ -927,7 +927,7 @@ export function createExtraThemeWorlds(ctx) {
       themeSlots.orbital.push({ parent: gOrb, key: "orb_asteroid", pos: [side * (roadW / 2 + 9.5 + (i % 3) * 4), 2.5 + (i % 3) * 1.8, 0], rotY: i * 1.4, scale: 1.2 });
     }
 
-    // --- ALPINE FROST CIRCUIT SLOTS (CHRISTMAS NIGHT!) ---
+    // --- WINTER FROST CIRCUIT SLOTS (CHRISTMAS NIGHT!) ---
     const gFrs = themeSegmentGroups.frost[i];
     addCurbPair(gFrs, isAlt, curbMaterials.frsA, curbMaterials.frsB, 0.2, 0.68);
     if (i % 8 === 4) {

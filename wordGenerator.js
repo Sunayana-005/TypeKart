@@ -22,7 +22,7 @@ const CIRCUITS = [
   "Neo-Tokyo Synthwave Highway",
   "Riviera Sunburst GP",
   "Orbital Starway",
-  "Alpine Frost Circuit",
+  "Winter Frost Circuit",
   "Haunted Pumpkin Turnpike",
   "Corsair Lagoon Causeway",
   "Royal Castle Courtyard"
