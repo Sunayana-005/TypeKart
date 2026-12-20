@@ -295,7 +295,7 @@ input[type="text"]:focus {
 .kart-preview-box {
   position: relative;
   height: 174px;
-  background: linear-gradient(180deg, #B8E1FF 0%, #FFFDF7 62%, #EAE2CF 62%);
+  background: radial-gradient(circle at 50% 35%, #2b0f4f 0%, #0d0622 65%, #050210 100%);
   border: 2px solid var(--ink);
   border-radius: 10px;
   overflow: hidden;
@@ -609,7 +609,7 @@ input[type="text"]:focus {
   position: relative;
   width: 100%;
   height: 100%;
-  background: #6DB8F5;
+  background: #090418;
   overflow: hidden;
 }
 
@@ -867,7 +867,7 @@ input[type="text"]:focus {
 .floating-hud {
   position: absolute;
   left: 50%;
-  top: 30%;
+  top: 13%;
   transform: translateX(-50%);
   width: min(860px, calc(100vw - 28px));
   z-index: 18;

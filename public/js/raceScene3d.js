@@ -1,15 +1,25 @@
 /**
  * public/js/raceScene3d.js
  * ------------------------
- * Hybrid Three.js 3D WebGL Renderer for TYPEKART using lightweight CC0 Kenney GLB models.
- * Automatically probes WebGL capability and gracefully falls back to 2D Canvas on
- * low-end or non-WebGL devices with zero crashes.
+ * Full 3D Cyberpunk Synthwave WebGL Renderer for TYPEKART (Three.js 0.187 + Bloom + GLB).
+ * Uses:
+ *  - Kenney Car Kit CC0 GLB karts (/models/*.glb)
+ *  - 10 CC0 Cyberpunk environment GLB models (/models/cyber/*.glb):
+ *    5 skyscraper towers, curved streetlights, sci-fi overhead arches, billboards, flying speeders
+ *  - Real half-resolution UnrealBloomPass post-processing (with safe fallback)
+ *  - Procedural neon window textures, animated hologram billboards, synthwave sun, rain streaks,
+ *    and Overdrive rainbow strobe synced to live race speed & chaos statuses.
  */
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const MODEL_FILES = {
+  // Playable Karts
   street: "/models/kart-oobi.glb",
   wedge: "/models/race.glb",
   buggy: "/models/kart-ooli.glb",
@@ -18,21 +28,37 @@ const MODEL_FILES = {
   oopi: "/models/kart-oopi.glb",
   oozi: "/models/kart-oozi.glb",
   cone: "/models/cone.glb",
-  box: "/models/box.glb"
+  box: "/models/box.glb",
+  // Cyberpunk City Environment GLBs (downloaded CC0 from Kenney)
+  skyA: "/models/cyber/skyscraper-a.glb",
+  skyB: "/models/cyber/skyscraper-b.glb",
+  skyC: "/models/cyber/skyscraper-c.glb",
+  skyD: "/models/cyber/skyscraper-d.glb",
+  skyE: "/models/cyber/skyscraper-e.glb",
+  streetLight: "/models/cyber/light-curved.glb",
+  cyberGate: "/models/cyber/gate-complex.glb",
+  billboard: "/models/cyber/billboard.glb",
+  speeder: "/models/cyber/speeder-a.glb",
+  craftRacer: "/models/cyber/craft-racer.glb"
 };
+
+const SKYSCRAPER_KEYS = ["skyA", "skyB", "skyC", "skyD", "skyE"];
 
 const PAINT_HEX = {
-  vermilion: 0xdf3b2e,
-  cobalt: 0x1e5dd8,
-  marigold: 0xf2b705,
-  emerald: 0x1b9a67,
-  tangerine: 0xe96820,
-  plum: 0x7d3ac1
+  vermilion: 0xff3b52,
+  cobalt: 0x22a8ff,
+  marigold: 0xffc824,
+  emerald: 0x1ee69a,
+  tangerine: 0xff7a1f,
+  plum: 0xc055ff
 };
 
-const OVERDRIVE_BANDS = [0xdf3b2e, 0xe96820, 0xf2b705, 0x1b9a67, 0x1e5dd8, 0x7d3ac1];
+const NEON_CYAN = 0x00f5ff;
+const NEON_MAGENTA = 0xff2a85;
+const NEON_VIOLET = 0x8b5cf6;
+const NEON_GOLD = 0xffc824;
+const OVERDRIVE_BANDS = [0xff2a85, 0xff7a1f, 0xffc824, 0x00f59b, 0x00e5ff, 0xa855f7];
 
-// Shared GLB template cache across Garage turntable and Live Race scene
 const modelCache = new Map();
 const loader = new GLTFLoader();
 let preloadPromise = null;
@@ -53,14 +79,15 @@ function canUseWebGL() {
 
 function loadModel(key) {
   if (modelCache.has(key)) return Promise.resolve(modelCache.get(key));
-  const url = MODEL_FILES[key] || MODEL_FILES.street;
+  const url = MODEL_FILES[key];
+  if (!url) return Promise.resolve(null);
   return new Promise((resolve) => {
     loader.load(
       url,
       (gltf) => {
         gltf.scene.traverse((obj) => {
           if (obj.isMesh) {
-            obj.castShadow = true;
+            obj.castShadow = !SKYSCRAPER_KEYS.includes(key);
             obj.receiveShadow = true;
             if (obj.material && obj.material.map) {
               obj.material.map.colorSpace = THREE.SRGBColorSpace;
@@ -83,9 +110,206 @@ function preloadAllModels() {
   return preloadPromise;
 }
 
+// ==================== PROCEDURAL CYBERPUNK TEXTURES ====================
+
 /**
- * Builds a clean 3D hat accessory mounted on top of the driver's head.
+ * Generates a glowing cyberpunk window facade CanvasTexture for skyscrapers.
  */
+function createCyberWindowTexture(accentHex, secondaryHex) {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#080614";
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // Faint horizontal architectural ribs
+  ctx.fillStyle = "#14102a";
+  for (let y = 0; y < c.height; y += 16) {
+    ctx.fillRect(0, y, c.width, 3);
+  }
+
+  // Deterministic pseudo-random glowing window grid
+  let seed = (accentHex ^ (secondaryHex << 3)) >>> 0;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  for (let row = 0; row < 20; row++) {
+    const wy = 8 + row * 12;
+    const isBand = row % 7 === 3;
+    for (let col = 0; col < 8; col++) {
+      const wx = 8 + col * 15;
+      const r = rand();
+      if (isBand) {
+        ctx.fillStyle = col % 2 === 0 ? accentHex : secondaryHex;
+        ctx.fillRect(wx, wy, 11, 5);
+      } else if (r > 0.56) {
+        ctx.fillStyle = r > 0.88 ? secondaryHex : r > 0.72 ? accentHex : "#394885";
+        ctx.fillRect(wx, wy, 9, 6);
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/**
+ * Generates a glowing holographic neon billboard texture.
+ */
+function createBillboardTexture(label, accent = "#00f5ff", bg = "#120628") {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 192;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // Subtle scanlines
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  for (let y = 0; y < c.height; y += 6) {
+    ctx.fillRect(0, y, c.width, 2);
+  }
+
+  // Glowing frame border
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+
+  // Neon text
+  ctx.font = "900 72px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(label, c.width / 2, c.height / 2);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates the iconic segmented synthwave horizon sun CanvasTexture.
+ */
+function createSynthwaveSunTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 40, 0, 470);
+  grad.addColorStop(0.0, "#fff07c");
+  grad.addColorStop(0.38, "#ff9e2c");
+  grad.addColorStop(0.72, "#ff2a85");
+  grad.addColorStop(1.0, "#7b1fa2");
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(256, 256, 232, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Classic retro horizontal slice cutouts across the lower half
+  ctx.globalCompositeOperation = "destination-out";
+  const slices = [
+    [290, 8],
+    [320, 12],
+    [354, 16],
+    [392, 22],
+    [434, 28]
+  ];
+  for (const [y, h] of slices) {
+    ctx.fillRect(0, y, 512, h);
+  }
+  ctx.globalCompositeOperation = "source-over";
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates the deep midnight cyberpunk sky backdrop gradient with crisp stars.
+ */
+function createCyberSkyTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+  grad.addColorStop(0.0, "#050212");
+  grad.addColorStop(0.45, "#0d0628");
+  grad.addColorStop(0.76, "#2c0d4d");
+  grad.addColorStop(0.92, "#8f1f6d");
+  grad.addColorStop(1.0, "#ff4d94");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // Distant cyber stars
+  let s = 424242;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  for (let i = 0; i < 240; i++) {
+    const x = rand() * c.width;
+    const y = rand() * c.height * 0.68;
+    const r = rand() > 0.88 ? 2.1 : 1.1;
+    ctx.fillStyle = rand() > 0.7 ? "rgba(0,245,255,0.85)" : "rgba(255,255,255,0.8)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates a glowing neon magenta synthwave grid ground tile texture.
+ */
+function createSynthGridTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#090418";
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = "rgba(255, 42, 133, 0.52)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = "rgba(0, 245, 255, 0.28)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(128, 0);
+  ctx.lineTo(128, 256);
+  ctx.moveTo(0, 128);
+  ctx.lineTo(256, 128);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(42, 34);
+  return tex;
+}
+
+// ==================== 3D KART RIGGING ====================
+
 function build3DHat(hatId, paintHex) {
   const group = new THREE.Group();
   if (hatId === "visor") return group;
@@ -93,30 +317,50 @@ function build3DHat(hatId, paintHex) {
   if (hatId === "crown") {
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(0.32, 0.28, 0.24, 6),
-      new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.3, metalness: 0.35 })
+      new THREE.MeshStandardMaterial({
+        color: 0xf2b705,
+        emissive: 0x6b4700,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.65
+      })
     );
     group.add(base);
   } else if (hatId === "cone") {
     const cone = new THREE.Mesh(
       new THREE.ConeGeometry(0.34, 0.62, 10),
-      new THREE.MeshStandardMaterial({ color: 0xe96820, roughness: 0.5 })
+      new THREE.MeshStandardMaterial({
+        color: 0xff6b1a,
+        emissive: 0x662200,
+        emissiveIntensity: 0.35,
+        roughness: 0.45
+      })
     );
     cone.position.y = 0.2;
     group.add(cone);
   } else if (hatId === "propeller") {
     const cap = new THREE.Mesh(
       new THREE.SphereGeometry(0.32, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      new THREE.MeshStandardMaterial({ color: 0x1e5dd8, roughness: 0.5 })
+      new THREE.MeshStandardMaterial({ color: 0x1e5dd8, roughness: 0.45 })
     );
     const blade = new THREE.Mesh(
       new THREE.BoxGeometry(0.68, 0.05, 0.12),
-      new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.35 })
+      new THREE.MeshStandardMaterial({
+        color: 0xf2b705,
+        emissive: 0x7a5900,
+        emissiveIntensity: 0.4
+      })
     );
     blade.position.y = 0.36;
     blade.name = "propeller-blade";
     group.add(cap, blade);
   } else if (hatId === "cat") {
-    const earMat = new THREE.MeshStandardMaterial({ color: paintHex, roughness: 0.45 });
+    const earMat = new THREE.MeshStandardMaterial({
+      color: paintHex,
+      emissive: paintHex,
+      emissiveIntensity: 0.25,
+      roughness: 0.4
+    });
     [-0.22, 0.22].forEach((ex) => {
       const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 4), earMat);
       ear.position.set(ex, 0.16, 0);
@@ -126,7 +370,12 @@ function build3DHat(hatId, paintHex) {
   } else if (hatId === "mohawk") {
     const crest = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 0.36, 0.62),
-      new THREE.MeshStandardMaterial({ color: 0xdf3b2e, roughness: 0.4 })
+      new THREE.MeshStandardMaterial({
+        color: 0xff2a85,
+        emissive: 0xff2a85,
+        emissiveIntensity: 0.65,
+        roughness: 0.3
+      })
     );
     crest.position.y = 0.14;
     group.add(crest);
@@ -135,10 +384,6 @@ function build3DHat(hatId, paintHex) {
   return group;
 }
 
-/**
- * Wraps a cloned Kenney GLB vehicle in a rig with spinning wheels, exhaust boost cones,
- * underglow paint rim, 3D hat, and chaos status visuals (shield dome / hot potato bomb).
- */
 function createKartRig(config = {}) {
   const chassisId = MODEL_FILES[config.chassis] ? config.chassis : "street";
   const paintHex = PAINT_HEX[config.paint] || PAINT_HEX.vermilion;
@@ -155,13 +400,11 @@ function createKartRig(config = {}) {
 
   if (template) {
     const clone = template.clone(true);
-    // Kenney cars face +Z; rotate 180deg so they drive forward toward -Z!
     clone.rotation.y = Math.PI;
     const isFormula = chassisId === "wedge" || chassisId === "hover";
-    const s = isFormula ? 1.18 : 1.32;
+    const s = isFormula ? 1.2 : 1.34;
     clone.scale.set(s, s, s);
 
-    // Subtle paint-matched material accent ring + find separate wheel child nodes
     clone.traverse((child) => {
       if (child.name && child.name.includes("wheel")) {
         wheels.push(child);
@@ -169,13 +412,11 @@ function createKartRig(config = {}) {
       }
     });
 
-    // Ground the model cleanly onto y = 0
     const box = new THREE.Box3().setFromObject(clone);
     clone.position.y = -box.min.y;
     hatY = box.max.y - box.min.y + 0.05;
     bodyPivot.add(clone);
   } else {
-    // Instant fallback boxy toy kart while GLB finishes loading
     const fallback = new THREE.Mesh(
       new THREE.BoxGeometry(1.5, 0.7, 2.2),
       new THREE.MeshStandardMaterial({ color: paintHex, roughness: 0.45 })
@@ -184,54 +425,67 @@ function createKartRig(config = {}) {
     bodyPivot.add(fallback);
   }
 
-  // Paint-matched racing under-ring so players immediately spot their chosen paint finish
+  // Glowing cyberpunk underglow rim beneath each kart
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(1.05, 1.32, 24),
-    new THREE.MeshBasicMaterial({ color: paintHex, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+    new THREE.RingGeometry(1.02, 1.36, 28),
+    new THREE.MeshBasicMaterial({
+      color: paintHex,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9
+    })
   );
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.04;
   root.add(ring);
 
-  // 3D Driver Hat mounted cleanly above roof/head
+  // Subtle emissive rear taillight glow bar
+  const tailBar = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 0.12, 0.08),
+    new THREE.MeshBasicMaterial({ color: 0xff2a55 })
+  );
+  tailBar.position.set(0, 0.46, 1.26);
+  bodyPivot.add(tailBar);
+
+  // 3D Driver Hat
   const hatGroup = build3DHat(hatId, paintHex);
   hatGroup.position.set(0, hatY, 0.08);
   bodyPivot.add(hatGroup);
 
-  // Twin 3D Exhaust Boost Flame Cones
+  // Twin Neon Exhaust Boost Flame Cones
   const flameGroup = new THREE.Group();
-  const flameMat = new THREE.MeshBasicMaterial({ color: 0xf2b705 });
-  const outerMat = new THREE.MeshBasicMaterial({ color: 0xdf3b2e, transparent: true, opacity: 0.85 });
-  [-0.36, 0.36].forEach((fx) => {
-    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.95, 8), outerMat);
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff });
+  const outerMat = new THREE.MeshBasicMaterial({ color: 0xff2a85, transparent: true, opacity: 0.85 });
+  [-0.32, 0.32].forEach((fx) => {
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.78, 8), outerMat);
     outer.rotation.x = Math.PI / 2;
-    outer.position.set(fx, 0.36, 1.55);
-    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.65, 8), flameMat);
+    outer.position.set(fx, 0.34, 1.42);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.52, 8), flameMat);
     inner.rotation.x = Math.PI / 2;
-    inner.position.set(fx, 0.36, 1.45);
+    inner.position.set(fx, 0.34, 1.32);
     flameGroup.add(outer, inner);
   });
   flameGroup.visible = false;
   bodyPivot.add(flameGroup);
 
-  // Shield Dome (shown when 1st-place player earns Shield)
+  // Holographic Shield Dome
   const shieldMesh = new THREE.Mesh(
     new THREE.SphereGeometry(1.75, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0x1e5dd8, wireframe: true, transparent: true, opacity: 0.55 })
+    new THREE.MeshBasicMaterial({ color: NEON_CYAN, wireframe: true, transparent: true, opacity: 0.7 })
   );
   shieldMesh.position.y = 0.95;
   shieldMesh.visible = false;
   bodyPivot.add(shieldMesh);
 
-  // Hot Potato Bomb hovering right above the kart roof!
+  // Hot Potato Bomb hovering above roof
   const bombGroup = new THREE.Group();
   const bombSphere = new THREE.Mesh(
     new THREE.SphereGeometry(0.38, 12, 10),
-    new THREE.MeshStandardMaterial({ color: 0x262530, roughness: 0.4, metalness: 0.4 })
+    new THREE.MeshStandardMaterial({ color: 0x201c2d, roughness: 0.35, metalness: 0.5 })
   );
   const bombSpark = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.16, 0),
-    new THREE.MeshBasicMaterial({ color: 0xf2b705 })
+    new THREE.OctahedronGeometry(0.18, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffc824 })
   );
   bombSpark.position.set(0.22, 0.45, 0);
   bombSpark.name = "bomb-spark";
@@ -255,8 +509,7 @@ function createKartRig(config = {}) {
 }
 
 function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", dt = 0.016, timeSec = 0 }) {
-  // Spin all 4 real 3D wheels proportional to live speed!
-  const wheelSpin = speedRatio * dt * 14;
+  const wheelSpin = speedRatio * dt * 15;
   for (const w of rig.wheels) {
     w.rotation.x -= wheelSpin;
   }
@@ -264,21 +517,18 @@ function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", d
     fw.rotation.y = THREE.MathUtils.clamp(-steer * 0.45, -0.45, 0.45);
   }
 
-  // Spin propeller cap if equipped
   const prop = rig.hatGroup.getObjectByName("propeller-blade");
   if (prop) prop.rotation.y += dt * (8 + speedRatio * 18);
 
-  // Dynamic exhaust boost flames
-  const showFlames = speedRatio > 0.55 || status === "boost";
+  const showFlames = speedRatio > 0.45 || status === "boost";
   rig.flameGroup.visible = showFlames;
   if (showFlames) {
-    const fScale = (status === "boost" ? 1.55 : 0.75 + speedRatio * 0.5) + Math.sin(timeSec * 36) * 0.15;
+    const fScale = (status === "boost" ? 1.65 : 0.72 + speedRatio * 0.55) + Math.sin(timeSec * 36) * 0.16;
     rig.flameGroup.scale.set(1, 1, fScale);
   }
 
-  // Status effects
   rig.shieldMesh.visible = status === "shield";
-  if (status === "shield") rig.shieldMesh.rotation.y += dt * 1.4;
+  if (status === "shield") rig.shieldMesh.rotation.y += dt * 1.6;
 
   rig.bombGroup.visible = status === "bomb";
   if (status === "bomb") {
@@ -286,7 +536,7 @@ function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", d
     const spark = rig.bombGroup.getObjectByName("bomb-spark");
     if (spark) {
       spark.rotation.y += dt * 12;
-      const pulse = 0.8 + Math.sin(timeSec * 28) * 0.45;
+      const pulse = 0.85 + Math.sin(timeSec * 28) * 0.45;
       spark.scale.set(pulse, pulse, pulse);
     }
   }
@@ -294,8 +544,7 @@ function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", d
   const targetScale = status === "shrunk" ? 0.52 : 1.0;
   rig.root.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.15);
 
-  // Chassis rotation & bounce
-  rig.bodyPivot.position.y = speedRatio > 0.08 ? Math.abs(Math.sin(timeSec * 20)) * 0.04 : 0;
+  rig.bodyPivot.position.y = speedRatio > 0.08 ? Math.abs(Math.sin(timeSec * 22)) * 0.04 : 0;
   if (status === "spinout") {
     rig.bodyPivot.rotation.y += dt * 13;
     rig.bodyPivot.rotation.z = 0;
@@ -311,9 +560,8 @@ function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", d
   }
 }
 
-/**
- * 1. Interactive 3D Garage Turntable Renderer (replaces 2D preview on Home Screen)
- */
+// ==================== 1. GARAGE 3D CYBER TURNTABLE ====================
+
 function createGarage3D(containerEl) {
   if (!containerEl || !canUseWebGL()) return null;
 
@@ -325,22 +573,39 @@ function createGarage3D(containerEl) {
   containerEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, (containerEl.clientWidth || 240) / (containerEl.clientHeight || 180), 0.1, 50);
-  camera.position.set(0, 2.3, 4.9);
+  const camera = new THREE.PerspectiveCamera(
+    40,
+    (containerEl.clientWidth || 240) / (containerEl.clientHeight || 180),
+    0.1,
+    50
+  );
+  camera.position.set(0, 2.25, 4.9);
   camera.lookAt(0, 0.65, 0);
 
-  scene.add(new THREE.HemisphereLight(0xfffdf7, 0x7cb2ff, 1.4));
-  const dir = new THREE.DirectionalLight(0xfff5d6, 1.9);
-  dir.position.set(4, 7, 5);
-  scene.add(dir);
+  scene.add(new THREE.HemisphereLight(0xd9f7ff, 0x3b1866, 1.35));
+  const cyanRim = new THREE.DirectionalLight(NEON_CYAN, 1.4);
+  cyanRim.position.set(-4, 5, 4);
+  const magRim = new THREE.DirectionalLight(NEON_MAGENTA, 1.3);
+  magRim.position.set(5, 4, -3);
+  const key = new THREE.DirectionalLight(0xffffff, 1.2);
+  key.position.set(0, 7, 5);
+  scene.add(cyanRim, magRim, key);
 
-  // Sunlit checkered turntable plinth
+  // Dark obsidian cyber turntable plinth with glowing neon ring
   const plinth = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.75, 1.9, 0.28, 28),
-    new THREE.MeshStandardMaterial({ color: 0xeae2cf, roughness: 0.7 })
+    new THREE.CylinderGeometry(1.75, 1.9, 0.28, 32),
+    new THREE.MeshStandardMaterial({ color: 0x161229, roughness: 0.35, metalness: 0.7 })
   );
   plinth.position.y = -0.14;
   scene.add(plinth);
+
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.78, 0.05, 8, 48),
+    new THREE.MeshBasicMaterial({ color: NEON_CYAN })
+  );
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.0;
+  scene.add(rim);
 
   const stageGroup = new THREE.Group();
   scene.add(stageGroup);
@@ -350,8 +615,8 @@ function createGarage3D(containerEl) {
 
   function setKart(config) {
     lastConfig = { ...config };
-    const key = `${config.chassis}|${config.paint}|${config.hat}`;
-    if (currentRig && currentRig.configKey === key) return;
+    const keyStr = `${config.chassis}|${config.paint}|${config.hat}`;
+    if (currentRig && currentRig.configKey === keyStr) return;
     if (currentRig) stageGroup.remove(currentRig.root);
     currentRig = createKartRig(config);
     stageGroup.add(currentRig.root);
@@ -375,7 +640,7 @@ function createGarage3D(containerEl) {
     }
     stageGroup.rotation.y = timeSec * 0.75 + Math.PI * 0.85;
     if (currentRig) {
-      animateKartRig(currentRig, { speedRatio: 0.35, steer: 0, status: "normal", dt: 0.016, timeSec });
+      animateKartRig(currentRig, { speedRatio: 0.4, steer: 0, status: "normal", dt: 0.016, timeSec });
     }
     renderer.render(scene, camera);
   }
@@ -383,19 +648,23 @@ function createGarage3D(containerEl) {
   return { setKart, render };
 }
 
-/**
- * 2. Full-Screen 3D Third-Person Racetrack Engine
- */
+// ==================== 2. FULL-SCREEN 3D CYBERPUNK RACETRACK ====================
+
 function createRace3D(containerEl) {
   if (!containerEl || !canUseWebGL()) return null;
 
   let webglLost = false;
+  const initW = window.innerWidth;
+  const initH = window.innerHeight;
+
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(initW, initH);
 
   renderer.domElement.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
@@ -406,93 +675,158 @@ function createRace3D(containerEl) {
   containerEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const skyDay = new THREE.Color(0x6db8f5);
-  const fogDay = new THREE.Color(0xc9e8ff);
-  const skyOverdrive = new THREE.Color(0xe87342);
-  const fogOverdrive = new THREE.Color(0xf6b97a);
+  const fogCyber = new THREE.Color(0x0c0521);
+  const fogOverdrive = new THREE.Color(0x3a0730);
+  const fogAlert = new THREE.Color(0x450516);
+  scene.background = createCyberSkyTexture();
+  scene.fog = new THREE.FogExp2(fogCyber.getHex(), 0.0115);
 
-  scene.background = skyDay.clone();
-  scene.fog = new THREE.Fog(fogDay.clone(), 42, 128);
+  const camera = new THREE.PerspectiveCamera(60, initW / initH, 0.2, 210);
+  camera.position.set(0, 3.35, 6.8);
+  camera.lookAt(0, 1.6, -24);
 
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 160);
-  camera.position.set(0, 3.4, 6.4);
-  camera.lookAt(0, 1.3, -16);
+  // Real half-resolution UnrealBloomPass so neon glows crisply without lagging phones!
+  let composer = null;
+  let bloomPass = null;
+  try {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(Math.max(1, initW >> 1), Math.max(1, initH >> 1)),
+      0.58,  // strength — crisp neon glow without washing out foreground
+      0.38,  // radius
+      0.82   // threshold — only bright emissives, sun, taillights & arches bloom
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  } catch (_err) {
+    composer = null;
+  }
 
-  // Bright Mario Kart daylight lighting (clean shadow bias prevents self-shadow striping)
-  const hemi = new THREE.HemisphereLight(0xfffdf7, 0x49ae6a, 1.45);
+  // Cyberpunk Neon Three-Point Lighting
+  const hemi = new THREE.HemisphereLight(0x8be9ff, 0x3b1054, 1.25);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff5d6, 1.9);
-  sun.position.set(16, 28, 14);
-  sun.castShadow = true;
-  sun.shadow.bias = -0.0015;
-  sun.shadow.normalBias = 0.035;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.near = 2;
-  sun.shadow.camera.far = 90;
-  sun.shadow.camera.left = -22;
-  sun.shadow.camera.right = 22;
-  sun.shadow.camera.top = 24;
-  sun.shadow.camera.bottom = -24;
-  scene.add(sun);
+  const keyLight = new THREE.DirectionalLight(0xffd6ec, 1.35);
+  keyLight.position.set(10, 22, 18);
+  keyLight.castShadow = true;
+  keyLight.shadow.bias = -0.0015;
+  keyLight.shadow.normalBias = 0.035;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 90;
+  keyLight.shadow.camera.left = -22;
+  keyLight.shadow.camera.right = 22;
+  keyLight.shadow.camera.top = 24;
+  keyLight.shadow.camera.bottom = -24;
+  scene.add(keyLight);
 
-  // Endless emerald ground plane
-  const groundMat = new THREE.MeshLambertMaterial({ color: 0x49ae6a });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(320, 260), groundMat);
+  const cyanBounce = new THREE.DirectionalLight(NEON_CYAN, 0.48);
+  cyanBounce.position.set(-22, 10, -14);
+  const magBounce = new THREE.DirectionalLight(NEON_MAGENTA, 0.52);
+  magBounce.position.set(22, 12, -20);
+  scene.add(cyanBounce, magBounce);
+
+  // Giant Segmented Synthwave Sun hovering cleanly in the central canyon gap
+  const sunGroup = new THREE.Group();
+  const sunMat = new THREE.MeshBasicMaterial({
+    map: createSynthwaveSunTexture(),
+    transparent: true,
+    fog: false
+  });
+  const sunDisc = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), sunMat);
+  sunGroup.add(sunDisc);
+
+  const haloRing = new THREE.Mesh(
+    new THREE.RingGeometry(19, 22, 48),
+    new THREE.MeshBasicMaterial({
+      color: NEON_MAGENTA,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      fog: false
+    })
+  );
+  haloRing.position.z = -1;
+  sunGroup.add(haloRing);
+  sunGroup.position.set(0, 22, -138);
+  scene.add(sunGroup);
+
+  // Infinite Scrolling Synthwave Grid Ground Plane beneath the skyscrapers (extends well past camera)
+  const gridTex = createSynthGridTexture();
+  const groundMat = new THREE.MeshBasicMaterial({ map: gridTex, color: 0xffffff });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(380, 380), groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.02, -55);
-  ground.receiveShadow = true;
+  ground.position.set(0, -0.06, -90);
   scene.add(ground);
 
-  // Distant comic clouds
-  const cloudGroup = new THREE.Group();
-  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xfffdf7 });
-  for (let i = 0; i < 8; i++) {
-    const cg = new THREE.Group();
-    const s1 = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 6), cloudMat);
-    const s2 = new THREE.Mesh(new THREE.SphereGeometry(2.0, 8, 6), cloudMat);
-    s2.position.set(2.1, -0.4, 0);
-    const s3 = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), cloudMat);
-    s3.position.set(-2.0, -0.5, 0);
-    cg.add(s1, s2, s3);
-    cg.position.set(-45 + i * 13, 18 + (i % 3) * 4, -75 - (i % 2) * 18);
-    cloudGroup.add(cg);
-  }
-  scene.add(cloudGroup);
+  // Shared Neon Window Materials for real downloaded Kenney Skyscraper GLBs!
+  const cyberTowerMats = [
+    new THREE.MeshStandardMaterial({
+      color: 0x0a071b,
+      emissive: 0xffffff,
+      emissiveMap: createCyberWindowTexture("#00f5ff", "#ff2a85"),
+      emissiveIntensity: 0.72,
+      roughness: 0.25,
+      metalness: 0.85
+    }),
+    new THREE.MeshStandardMaterial({
+      color: 0x0d061f,
+      emissive: 0xffffff,
+      emissiveMap: createCyberWindowTexture("#ff2a85", "#ffc824"),
+      emissiveIntensity: 0.68,
+      roughness: 0.22,
+      metalness: 0.85
+    }),
+    new THREE.MeshStandardMaterial({
+      color: 0x080a20,
+      emissive: 0xffffff,
+      emissiveMap: createCyberWindowTexture("#8b5cf6", "#00f5ff"),
+      emissiveIntensity: 0.76,
+      roughness: 0.28,
+      metalness: 0.82
+    })
+  ];
 
-  // Scrolling Road Segments (treadmill pool of 24 segments x 6m = 144m visible highway)
-  const SEG_LEN = 6;
+  const billboardTextures = [
+    createBillboardTexture("TYPEKART", "#00f5ff", "#09041f"),
+    createBillboardTexture("OVERDRIVE", "#ff2a85", "#1f0418"),
+    createBillboardTexture("APEX GP", "#ffc824", "#1b1203"),
+    createBillboardTexture("BOOST!", "#00f59b", "#041c13")
+  ];
+
+  // Shared Highway Materials
+  const SEG_LEN = 7;
   const SEG_COUNT = 24;
+  const roadW = 14.0;
+
+  const asphaltMatA = new THREE.MeshStandardMaterial({ color: 0x111322, roughness: 0.24, metalness: 0.72 });
+  const asphaltMatB = new THREE.MeshStandardMaterial({ color: 0x0c0e1c, roughness: 0.26, metalness: 0.72 });
+  const railCyanMat = new THREE.MeshBasicMaterial({ color: NEON_CYAN });
+  const railMagMat = new THREE.MeshBasicMaterial({ color: NEON_MAGENTA });
+  const laneGlowMat = new THREE.MeshBasicMaterial({ color: 0xb9f7ff });
+  const archDarkMat = new THREE.MeshStandardMaterial({ color: 0x120f24, roughness: 0.35, metalness: 0.8 });
+  const neonStripMats = [];
+
   const segments = [];
-  const roadW = 13.5;
+  const citySlots = []; // Populated with real skyscraper GLBs once loaded!
+  const archSlots = []; // Populated with gate-complex.glb once loaded!
+  const lightSlots = []; // Populated with light-curved.glb once loaded!
+  const billboardSlots = []; // Populated with billboard.glb once loaded!
 
-  const asphaltMatA = new THREE.MeshLambertMaterial({ color: 0x3f4552 });
-  const asphaltMatB = new THREE.MeshLambertMaterial({ color: 0x353a46 });
-  const curbRedMat = new THREE.MeshLambertMaterial({ color: 0xdf3b2e });
-  const curbCreamMat = new THREE.MeshLambertMaterial({ color: 0xfff9eb });
-  const laneMat = new THREE.MeshBasicMaterial({ color: 0xf8f3e6 });
-  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7d4e2d });
-  const pineMatA = new THREE.MeshLambertMaterial({ color: 0x1b9a67 });
-  const pineMatB = new THREE.MeshLambertMaterial({ color: 0x2bb67e });
-  const postMat = new THREE.MeshLambertMaterial({ color: 0x17161b });
-  const bannerMat = new THREE.MeshLambertMaterial({ color: 0xf2b705 });
-
-  function buildPineTree() {
-    const t = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.3, 6), trunkMat);
-    trunk.position.y = 0.65;
-    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.8, 7), pineMatA);
-    c1.position.y = 2.4;
-    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.3, 7), pineMatB);
-    c2.position.y = 4.0;
-    t.add(trunk, c1, c2);
-    return t;
+  function addFallbackTower(parent, side, idx) {
+    const h = 18 + (idx % 5) * 9;
+    const w = 6 + (idx % 3) * 2.5;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), cyberTowerMats[idx % cyberTowerMats.length]);
+    box.position.set(side * (roadW / 2 + 12 + (idx % 3) * 4), h / 2, 0);
+    box.name = "fallback-tower";
+    parent.add(box);
   }
 
   for (let i = 0; i < SEG_COUNT; i++) {
     const seg = new THREE.Group();
     const isAlt = i % 2 === 0;
 
-    // Road tile
+    // Wet reflective dark asphalt deck
     const roadMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(roadW, SEG_LEN + 0.08),
       (isAlt ? asphaltMatA : asphaltMatB).clone()
@@ -501,69 +835,268 @@ function createRace3D(containerEl) {
     roadMesh.receiveShadow = true;
     seg.add(roadMesh);
 
-    // Alternating Red/Cream 3D rumble curbs
-    const curbMat = isAlt ? curbRedMat : curbCreamMat;
+    // Alternating glowing Cyan / Magenta energy guard rails
+    const curbMat = isAlt ? railCyanMat : railMagMat;
     [-1, 1].forEach((side) => {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, SEG_LEN), curbMat);
-      curb.position.set(side * (roadW / 2 + 0.55), 0.11, 0);
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, SEG_LEN), curbMat);
+      curb.position.set(side * (roadW / 2 + 0.22), 0.14, 0);
       seg.add(curb);
+
+      // Sleek dark shoulder apron
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, SEG_LEN), archDarkMat);
+      shoulder.position.set(side * (roadW / 2 + 1.05), 0.06, 0);
+      seg.add(shoulder);
     });
 
-    // Dashed lane dividers (3-lane road)
+    // Crisp glowing lane dashes
     if (isAlt) {
-      [-2.25, 2.25].forEach((lx) => {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.22, SEG_LEN * 0.55), laneMat);
+      [-2.35, 2.35].forEach((lx) => {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.2, SEG_LEN * 0.56), laneGlowMat);
         dash.rotation.x = -Math.PI / 2;
         dash.position.set(lx, 0.02, 0);
         seg.add(dash);
       });
     }
 
-    // Roadside pine trees every 2nd segment
+    // Skyscraper GLB mount points (wide central canyon so the synthwave sun glows unobstructed!)
+    [-1, 1].forEach((side) => {
+      const slot = new THREE.Group();
+      addFallbackTower(slot, side, i + (side > 0 ? 2 : 0));
+      seg.add(slot);
+      citySlots.push({ group: slot, side, index: i, scaleMul: 1.0 + (i % 3) * 0.28, xDist: roadW / 2 + 16 + (i % 3) * 4.0 });
+
+      // Taller outer skyline row every 2nd segment for parallax depth!
+      if (i % 2 === 0) {
+        const backSlot = new THREE.Group();
+        addFallbackTower(backSlot, side, i + 4);
+        seg.add(backSlot);
+        citySlots.push({ group: backSlot, side, index: i + 3, scaleMul: 1.55 + (i % 4) * 0.25, xDist: roadW / 2 + 32 + (i % 2) * 5 });
+      }
+    });
+
+    // Curved Cyberpunk Streetlight GLB mount points every 2 segments
     if (i % 2 === 0) {
       [-1, 1].forEach((side) => {
-        const tree = buildPineTree();
-        tree.position.set(side * (roadW / 2 + 4.8 + (i % 3) * 1.4), 0, 0);
-        seg.add(tree);
+        const lSlot = new THREE.Group();
+        lSlot.position.set(side * (roadW / 2 + 1.6), 0, 0);
+        lSlot.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+        seg.add(lSlot);
+        lightSlots.push({ group: lSlot, side, index: i });
       });
     }
 
-    // Grand Prix overhead gantry arch every 12 segments
-    if (i % 12 === 6) {
-      const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.55, 7.2, 0.55), postMat);
-      leftPost.position.set(-(roadW / 2 + 1.3), 3.6, 0);
-      const rightPost = leftPost.clone();
-      rightPost.position.x = roadW / 2 + 1.3;
-      const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(roadW + 3.2, 1.15, 0.6), bannerMat);
-      crossBeam.position.set(0, 7.2, 0);
-      seg.add(leftPost, rightPost, crossBeam);
+    // Massive Overhead Sci-Fi Cyber Arch every 6 segments
+    if (i % 6 === 3) {
+      const archSlot = new THREE.Group();
+      const stripMat = new THREE.MeshBasicMaterial({ color: i % 12 === 3 ? NEON_CYAN : NEON_MAGENTA });
+      neonStripMats.push(stripMat);
+
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(roadW + 2.8, 0.28, 0.34), stripMat);
+      strip.position.set(0, 7.6, 0);
+      archSlot.add(strip);
+
+      // Left/right glowing pylon accent bars
+      [-1, 1].forEach((side) => {
+        const pBar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 7.6, 0.26), stripMat);
+        pBar.position.set(side * (roadW / 2 + 1.45), 3.8, 0);
+        archSlot.add(pBar);
+      });
+
+      seg.add(archSlot);
+      archSlots.push({ group: archSlot, index: i, stripMat });
     }
 
-    seg.position.z = 12 - i * SEG_LEN;
-    seg.userData = { index: i, roadMesh, baseColor: isAlt ? 0x3f4552 : 0x353a46 };
+    // Trackside Glowing Hologram Billboards every 8 segments
+    if (i % 8 === 1) {
+      const side = i % 16 === 1 ? -1 : 1;
+      const bSlot = new THREE.Group();
+      bSlot.position.set(side * (roadW / 2 + 5.8), 0, 0);
+      bSlot.rotation.y = side < 0 ? 0.35 : -0.35;
+
+      const screenMat = new THREE.MeshBasicMaterial({
+        map: billboardTextures[Math.floor(i / 8) % billboardTextures.length],
+        side: THREE.DoubleSide
+      });
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.7), screenMat);
+      screen.position.set(0, 5.4, 0.85);
+      bSlot.add(screen);
+
+      seg.add(bSlot);
+      billboardSlots.push({ group: bSlot, index: i });
+    }
+
+    seg.position.z = 22 - i * SEG_LEN;
+    seg.userData = { index: i, roadMesh, baseColor: isAlt ? 0x111322 : 0x0c0e1c };
     scene.add(seg);
     segments.push(seg);
   }
 
-  // Floating 3D Mystery / Cursed Mimic Cube right ahead of the player when a timed inline word is active!
+  // Animated Flying Cyberpunk Traffic (Speeders & Hover Racers swooping between towers!)
+  const flyers = [];
+  const flyerGroup = new THREE.Group();
+  scene.add(flyerGroup);
+  for (let i = 0; i < 8; i++) {
+    const f = new THREE.Group();
+    const trailMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? NEON_CYAN : NEON_MAGENTA });
+    const trail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 4.2), trailMat);
+    trail.position.z = 2.4;
+    f.add(trail);
+
+    const dir = i % 2 === 0 ? 1 : -1; // half fly toward horizon, half fly past camera!
+    f.position.set(
+      (i % 2 === 0 ? -1 : 1) * (10 + (i % 4) * 5.5),
+      9 + (i % 3) * 5.5,
+      -10 - i * 18
+    );
+    f.rotation.y = dir > 0 ? Math.PI : 0;
+    flyerGroup.add(f);
+    flyers.push({ group: f, dir, speed: 24 + (i % 3) * 11, baseY: f.position.y, phase: i * 1.1 });
+  }
+
+  // Floating Cyber Rain / Energy Sparks streaming toward the camera
+  const RAIN_COUNT = 260;
+  const rainGeo = new THREE.BufferGeometry();
+  const rainPos = new Float32Array(RAIN_COUNT * 3);
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    rainPos[i * 3] = (Math.random() - 0.5) * 44;
+    rainPos[i * 3 + 1] = 0.8 + Math.random() * 18;
+    rainPos[i * 3 + 2] = 10 - Math.random() * 130;
+  }
+  rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
+  const rainPoints = new THREE.Points(
+    rainGeo,
+    new THREE.PointsMaterial({
+      color: NEON_CYAN,
+      size: 0.22,
+      transparent: true,
+      opacity: 0.72
+    })
+  );
+  scene.add(rainPoints);
+
+  // Swap fallback boxes with ALL 10 real downloaded CC0 Cyberpunk GLB models once loaded!
+  preloadAllModels().then(() => {
+    // 1. Skyscraper towers
+    const towerTemplates = SKYSCRAPER_KEYS.map((k) => modelCache.get(k)).filter(Boolean);
+    if (towerTemplates.length > 0) {
+      citySlots.forEach((slot) => {
+        const old = slot.group.getObjectByName("fallback-tower");
+        if (old) slot.group.remove(old);
+
+        const tpl = towerTemplates[slot.index % towerTemplates.length];
+        const tower = tpl.clone(true);
+        const box = new THREE.Box3().setFromObject(tower);
+        const sizeY = Math.max(0.1, box.max.y - box.min.y);
+        const normScale = (16 * slot.scaleMul) / sizeY;
+        tower.scale.setScalar(normScale);
+
+        const mat = cyberTowerMats[slot.index % cyberTowerMats.length];
+        tower.traverse((child) => {
+          if (child.isMesh) {
+            child.material = mat;
+            child.castShadow = false;
+            child.receiveShadow = false;
+          }
+        });
+
+        const fitted = new THREE.Box3().setFromObject(tower);
+        tower.position.set(slot.side * slot.xDist, -fitted.min.y, 0);
+        tower.rotation.y = (slot.index % 4) * (Math.PI / 2);
+        slot.group.add(tower);
+      });
+    }
+
+    // 2. Curved Streetlights with glowing cyan tips
+    const lightTpl = modelCache.get("streetLight");
+    if (lightTpl) {
+      lightSlots.forEach((slot) => {
+        const lamp = lightTpl.clone(true);
+        lamp.scale.setScalar(4.4);
+        const bulbMat = new THREE.MeshBasicMaterial({ color: slot.side < 0 ? NEON_CYAN : NEON_MAGENTA });
+        lamp.traverse((child) => {
+          if (child.isMesh) {
+            child.material = archDarkMat;
+          }
+        });
+        const tip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.28), bulbMat);
+        tip.position.set(0, 5.2, 1.3);
+        lamp.add(tip);
+        slot.group.add(lamp);
+      });
+    }
+
+    // 3. Sci-Fi Overhead Cyber Gate Arches
+    const gateTpl = modelCache.get("cyberGate");
+    if (gateTpl) {
+      archSlots.forEach((slot) => {
+        const gate = gateTpl.clone(true);
+        gate.scale.set(5.4, 3.6, 2.2);
+        gate.traverse((child) => {
+          if (child.isMesh) {
+            child.material = archDarkMat;
+          }
+        });
+        const fitted = new THREE.Box3().setFromObject(gate);
+        gate.position.y = -fitted.min.y;
+        slot.group.add(gate);
+      });
+    }
+
+    // 4. Trackside Billboards
+    const bbTpl = modelCache.get("billboard");
+    if (bbTpl) {
+      billboardSlots.forEach((slot) => {
+        const bb = bbTpl.clone(true);
+        bb.scale.setScalar(2.6);
+        bb.traverse((child) => {
+          if (child.isMesh) child.material = archDarkMat;
+        });
+        slot.group.add(bb);
+      });
+    }
+
+    // 5. Flying Cyberpunk Hovercraft / Speeders
+    const speederTpl = modelCache.get("speeder");
+    const racerTpl = modelCache.get("craftRacer");
+    flyers.forEach((flyer, idx) => {
+      const tpl = idx % 2 === 0 ? speederTpl : racerTpl;
+      if (!tpl) return;
+      const ship = tpl.clone(true);
+      ship.scale.setScalar(1.35);
+      const glowHex = idx % 2 === 0 ? NEON_CYAN : NEON_MAGENTA;
+      ship.traverse((child) => {
+        if (child.isMesh) {
+          child.material = new THREE.MeshStandardMaterial({
+            color: 0x16112b,
+            emissive: glowHex,
+            emissiveIntensity: 0.45,
+            roughness: 0.2,
+            metalness: 0.85
+          });
+        }
+      });
+      flyer.group.add(ship);
+    });
+  });
+
+  // Floating 3D Neon Mystery / Cursed Mimic Cube ahead of the player
   const itemBoxGroup = new THREE.Group();
   const itemCubeMat = new THREE.MeshStandardMaterial({
-    color: 0xf2b705,
-    roughness: 0.25,
-    metalness: 0.2,
-    emissive: 0x442200,
-    emissiveIntensity: 0.25
+    color: NEON_GOLD,
+    roughness: 0.2,
+    metalness: 0.4,
+    emissive: NEON_GOLD,
+    emissiveIntensity: 0.85
   });
   const itemCube = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 1.55), itemCubeMat);
   const itemWire = new THREE.Mesh(
-    new THREE.BoxGeometry(1.66, 1.66, 1.66),
-    new THREE.MeshBasicMaterial({ color: 0x17161b, wireframe: true })
+    new THREE.BoxGeometry(1.74, 1.74, 1.74),
+    new THREE.MeshBasicMaterial({ color: NEON_CYAN, wireframe: true })
   );
   itemBoxGroup.add(itemCube, itemWire);
   itemBoxGroup.visible = false;
   scene.add(itemBoxGroup);
 
-  // Player & Rival 3D Kart Rigs
   let playerRig = null;
   const rivalRigs = new Map();
   let scrollZ = 0;
@@ -582,10 +1115,23 @@ function createRace3D(containerEl) {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
+    if (composer) composer.setSize(width, height);
+    if (bloomPass) bloomPass.resolution.set(Math.max(1, width >> 1), Math.max(1, height >> 1));
   }
 
   function renderFrame(state) {
     if (webglLost) return { ok: false, labels: [] };
+
+    // Keep WebGL viewport tightly matched to container dimensions on resize/mobile
+    const cw = containerEl.clientWidth || window.innerWidth;
+    const ch = containerEl.clientHeight || window.innerHeight;
+    if (cw > 0 && ch > 0) {
+      const targetW = Math.round(cw * renderer.getPixelRatio());
+      const targetH = Math.round(ch * renderer.getPixelRatio());
+      if (renderer.domElement.width !== targetW || renderer.domElement.height !== targetH) {
+        resize(cw, ch);
+      }
+    }
 
     const {
       dt = 0.016,
@@ -598,37 +1144,79 @@ function createRace3D(containerEl) {
       mySteer = 0,
       myLaneX = 0,
       rivals = [],
-      activeSpecial = null // { kind: "powerup" | "bait", fuseRatio: 0..1, lane: -0.75..0.75 }
+      activeSpecial = null
     } = state;
 
     ensurePlayerRig(myKartConfig || { chassis: "street", paint: "vermilion", hat: "visor" });
 
-    // Sky & road Overdrive transition
-    scene.background.lerp(overdrive ? skyOverdrive : skyDay, 0.06);
-    scene.fog.color.lerp(overdrive ? fogOverdrive : fogDay, 0.06);
-    groundMat.color.lerp(new THREE.Color(overdrive ? 0x3b2259 : 0x49ae6a), 0.06);
+    // Reactive cyberpunk fog & glow for Overdrive / Sabotage Alert
+    const isHit = myStatus === "spinout" || myStatus === "bomb" || myStatus === "reverse";
+    const targetFog = isHit ? fogAlert : overdrive ? fogOverdrive : fogCyber;
+    scene.fog.color.lerp(targetFog, 0.08);
+    if (bloomPass) {
+      bloomPass.strength = overdrive ? 0.88 : myStatus === "boost" ? 0.72 : 0.56;
+    }
 
-    const speedRatio = Math.max(0.05, Math.min(1.45, mySpeedKmh / 140));
-    const worldStep = speedRatio * dt * 36;
+    const speedRatio = Math.max(0.06, Math.min(1.5, mySpeedKmh / 138));
+    const worldStep = speedRatio * dt * 38;
     scrollZ += worldStep;
-    const curve = Math.sin(scrollZ * 0.025) * 0.9;
+    const curve = Math.sin(scrollZ * 0.022) * 0.72;
 
-    // Advance endless treadmill road segments
+    // Scroll synthwave ground grid texture in sync with highway speed
+    gridTex.offset.y -= worldStep * 0.065;
+
+    // Advance endless treadmill road + skyscraper city segments
     for (const seg of segments) {
       seg.position.z += worldStep;
-      if (seg.position.z > 18) {
+      if (seg.position.z > 24) {
         seg.position.z -= SEG_COUNT * SEG_LEN;
       }
-      // Subtle visual curve shift into the horizon
-      const depthFactor = Math.max(0, -seg.position.z / 95);
+      const depthFactor = Math.max(0, -seg.position.z / 100);
       seg.position.x = curve * depthFactor * depthFactor * 14;
 
-      // Rainbow Road bands during Final-15s Overdrive
       const targetRoadHex = overdrive
-        ? OVERDRIVE_BANDS[seg.userData.index % OVERDRIVE_BANDS.length]
+        ? OVERDRIVE_BANDS[(seg.userData.index + Math.floor(timeSec * 6)) % OVERDRIVE_BANDS.length]
         : seg.userData.baseColor;
       seg.userData.roadMesh.material.color.setHex(targetRoadHex);
+      seg.userData.roadMesh.material.emissive.setHex(overdrive ? targetRoadHex : 0x000000);
+      seg.userData.roadMesh.material.emissiveIntensity = overdrive ? 0.35 : 0;
     }
+
+    // Pulse overhead cyber arch neon strips!
+    neonStripMats.forEach((m, idx) => {
+      if (overdrive) {
+        m.color.setHex(OVERDRIVE_BANDS[(idx + Math.floor(timeSec * 8)) % OVERDRIVE_BANDS.length]);
+      } else {
+        m.color.setHex((idx + Math.floor(timeSec * 1.4)) % 2 === 0 ? NEON_CYAN : NEON_MAGENTA);
+      }
+    });
+
+    // Keep segmented synthwave sun dead-center at the canyon vanishing point!
+    const farCurveX = curve * 1.45 * 1.45 * 14;
+    sunGroup.position.x = farCurveX * 0.6;
+    haloRing.rotation.z = timeSec * 0.25;
+
+    // Animate flying hovercraft traffic between the skyscrapers
+    for (const f of flyers) {
+      f.group.position.z += (f.dir * f.speed + worldStep * 32) * dt;
+      f.group.position.y = f.baseY + Math.sin(timeSec * 2.2 + f.phase) * 0.85;
+      if (f.group.position.z > 24) f.group.position.z = -140 - Math.random() * 20;
+      if (f.group.position.z < -165) f.group.position.z = 22;
+    }
+
+    // Stream glowing cyber rain / energy particles past the camera
+    const posArr = rainGeo.attributes.position.array;
+    const rainStep = (18 + speedRatio * 55) * dt;
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      let rz = posArr[i * 3 + 2] + rainStep;
+      if (rz > 12) {
+        rz = -125;
+        posArr[i * 3] = (Math.random() - 0.5) * 44;
+        posArr[i * 3 + 1] = 0.8 + Math.random() * 18;
+      }
+      posArr[i * 3 + 2] = rz;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
 
     // Update player kart in foreground
     const targetPlayerX = THREE.MathUtils.clamp(myLaneX * 3.4, -4.4, 4.4);
@@ -636,36 +1224,37 @@ function createRace3D(containerEl) {
     playerRig.root.position.z = 0;
     animateKartRig(playerRig, { speedRatio, steer: mySteer + curve * 0.3, status: myStatus, dt, timeSec });
 
-    // Dynamic FOV & subtle camera chase banking for genuine sense of speed!
-    const targetFov = 58 + Math.min(16, speedRatio * 12) + (overdrive ? 4 : 0);
+    // Dynamic FOV punch & subtle shake when sabotaged
+    const shake = isHit ? Math.sin(timeSec * 52) * 0.14 : 0;
+    const targetFov = 58 + Math.min(18, speedRatio * 12) + (myStatus === "boost" ? 6 : 0) + (overdrive ? 4 : 0);
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.08);
     camera.updateProjectionMatrix();
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerRig.root.position.x * 0.65, 0.1);
-    camera.position.y = 3.35 + Math.sin(timeSec * 14) * (speedRatio * 0.03);
-    camera.lookAt(playerRig.root.position.x * 0.4 + curve * 2.2, 1.45, -18);
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerRig.root.position.x * 0.65, 0.1) + shake;
+    camera.position.y = 3.35 + Math.sin(timeSec * 14) * (speedRatio * 0.03) + shake * 0.4;
+    camera.lookAt(playerRig.root.position.x * 0.4 + curve * 2.2, 1.8, -24);
 
-    // Floating 3D Mystery / Mimic Box hovering ahead while an inline timed word is active!
+    // Floating Neon Mystery / Mimic Box ahead of the player
     if (activeSpecial && activeSpecial.fuseRatio > 0) {
       itemBoxGroup.visible = true;
       const isBait = activeSpecial.kind === "bait";
-      const zPos = -5.2 - activeSpecial.fuseRatio * 15; // Rushes smoothly toward the player as fuse drains!
-      const depth = Math.max(0, -zPos / 95);
+      const zPos = -5.5 - activeSpecial.fuseRatio * 16;
+      const depth = Math.max(0, -zPos / 100);
       itemBoxGroup.position.set(
         (activeSpecial.lane || 0) * 2.4 + curve * depth * depth * 14,
         1.75 + Math.sin(timeSec * 7) * 0.25,
         zPos
       );
-      itemBoxGroup.rotation.y += dt * 2.8;
-      itemBoxGroup.rotation.x = Math.sin(timeSec * 3) * 0.22;
+      itemBoxGroup.rotation.y += dt * 3.0;
+      itemBoxGroup.rotation.x = Math.sin(timeSec * 3.2) * 0.24;
 
       const flicker = isBait && Math.sin(timeSec * 12) > 0.55;
-      itemCubeMat.color.setHex(flicker ? 0xc99cf5 : 0xf2b705);
-      itemCubeMat.emissive.setHex(flicker ? 0x7532b8 : 0x553300);
+      itemCubeMat.color.setHex(flicker ? NEON_VIOLET : NEON_GOLD);
+      itemCubeMat.emissive.setHex(flicker ? NEON_MAGENTA : NEON_GOLD);
     } else {
       itemBoxGroup.visible = false;
     }
 
-    // Update Rival 3D Karts & project their roof positions for floating HTML name tags!
+    // Update Rival 3D Karts & project nameplates
     const activeIds = new Set(rivals.map((r) => r.id));
     for (const [id, rig] of rivalRigs.entries()) {
       if (!activeIds.has(id)) {
@@ -689,12 +1278,11 @@ function createRace3D(containerEl) {
         rivalRigs.set(rival.id, rig);
       }
 
-      // Map relative track distance (meters) directly into 3D Z space ahead/behind player!
       const deltaM = (rival.distance || 0) - myDistance;
       const targetZ = THREE.MathUtils.clamp(-deltaM * 0.24, -76, 8);
       const laneOffsets = [-3.6, 3.6, -1.9, 1.9, -4.4, 4.4];
       const baseLaneX = laneOffsets[idx % laneOffsets.length];
-      const depth = Math.max(0, -targetZ / 95);
+      const depth = Math.max(0, -targetZ / 100);
       const targetX = baseLaneX + curve * depth * depth * 14;
 
       rig.root.position.z = THREE.MathUtils.lerp(rig.root.position.z, targetZ, 0.14);
@@ -709,13 +1297,8 @@ function createRace3D(containerEl) {
         timeSec
       });
 
-      // Project roof world coordinates to 2D screen pixels for crisp floating nameplates
       if (rig.root.visible && rig.root.position.z > -62) {
-        const anchor = new THREE.Vector3(
-          rig.root.position.x,
-          rig.hatY + 1.05,
-          rig.root.position.z
-        );
+        const anchor = new THREE.Vector3(rig.root.position.x, rig.hatY + 1.05, rig.root.position.z);
         anchor.project(camera);
         if (anchor.z < 1) {
           projectedLabels.push({
@@ -731,7 +1314,11 @@ function createRace3D(containerEl) {
       }
     });
 
-    renderer.render(scene, camera);
+    if (composer) {
+      composer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
     return { ok: true, labels: projectedLabels };
   }
 
@@ -743,7 +1330,6 @@ function createRace3D(containerEl) {
   };
 }
 
-// Preload Kenney GLBs quietly in the background right on landing!
 preloadAllModels();
 
 window.TypeKart3D = {
