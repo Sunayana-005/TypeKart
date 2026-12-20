@@ -14,28 +14,30 @@
   function getEmblemSvg(size = 64) {
     return `
       <svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TYPEKART Emblem">
-        <!-- Hard comic offset shadow -->
-        <rect x="14" y="16" width="76" height="76" rx="20" fill="#17161B"/>
+        <!-- Soft poly indie base shadow -->
+        <rect x="12" y="15" width="76" height="76" rx="22" fill="#1B2A44" opacity="0.18"/>
         <!-- Outer keycap housing -->
-        <rect x="10" y="10" width="76" height="76" rx="20" fill="#DF3B2E" stroke="#17161B" stroke-width="4.5"/>
+        <rect x="10" y="10" width="76" height="76" rx="22" fill="#FF9EC1" stroke="#1B2A44" stroke-width="3.2"/>
+        <!-- Faceted corner highlight -->
+        <polygon points="18,12 72,12 42,42 12,34" fill="#FFD1E2" opacity="0.55"/>
         <!-- Inner keycap top face -->
-        <rect x="19" y="17" width="58" height="54" rx="13" fill="#FFFDF7" stroke="#17161B" stroke-width="3.5"/>
+        <rect x="19" y="17" width="58" height="54" rx="15" fill="#FFFFFF" stroke="#1B2A44" stroke-width="2.6"/>
         <!-- Checkered racing strip across top of keycap -->
         <clipPath id="tkKeyClip"><rect x="21" y="19" width="54" height="14" rx="8"/></clipPath>
         <g clip-path="url(#tkKeyClip)">
-          <rect x="21" y="19" width="54" height="14" fill="#FFFDF7"/>
-          <rect x="21" y="19" width="9" height="7" fill="#17161B"/>
-          <rect x="39" y="19" width="9" height="7" fill="#17161B"/>
-          <rect x="57" y="19" width="9" height="7" fill="#17161B"/>
-          <rect x="30" y="26" width="9" height="7" fill="#17161B"/>
-          <rect x="48" y="26" width="9" height="7" fill="#17161B"/>
-          <rect x="66" y="26" width="9" height="7" fill="#17161B"/>
+          <rect x="21" y="19" width="54" height="14" fill="#FFFFFF"/>
+          <rect x="21" y="19" width="9" height="7" fill="#1B2A44"/>
+          <rect x="39" y="19" width="9" height="7" fill="#1B2A44"/>
+          <rect x="57" y="19" width="9" height="7" fill="#1B2A44"/>
+          <rect x="30" y="26" width="9" height="7" fill="#1B2A44"/>
+          <rect x="48" y="26" width="9" height="7" fill="#1B2A44"/>
+          <rect x="66" y="26" width="9" height="7" fill="#1B2A44"/>
         </g>
-        <line x1="20" y1="33" x2="76" y2="33" stroke="#17161B" stroke-width="3"/>
-        <!-- Bold geometric T + speed wheel dot -->
-        <path d="M31 42 H65 V50 H52.5 V65 H43.5 V50 H31 Z" fill="#17161B"/>
-        <!-- Marigold turbo corner pip -->
-        <circle cx="65" cy="60" r="5" fill="#F2B705" stroke="#17161B" stroke-width="2.5"/>
+        <line x1="20" y1="33" x2="76" y2="33" stroke="#1B2A44" stroke-width="2"/>
+        <!-- Bold geometric T -->
+        <path d="M31 42 H65 V50 H52.5 V65 H43.5 V50 H31 Z" fill="#1E5AB8"/>
+        <!-- Butter yellow turbo pip -->
+        <circle cx="65" cy="60" r="5" fill="#FFE24A" stroke="#1B2A44" stroke-width="2"/>
       </svg>
     `;
   }
@@ -89,10 +91,10 @@
     const width = Math.round(height * 4.2);
     return `
       <svg width="${width}" height="${height}" viewBox="0 0 210 50" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TYPEKART">
-        <rect x="4" y="5" width="38" height="38" rx="10" fill="#DF3B2E" stroke="#17161B" stroke-width="3"/>
-        <rect x="9" y="9" width="28" height="26" rx="6" fill="#F2B705" stroke="#17161B" stroke-width="2.4"/>
-        <path d="M15 16 H31 V20.5 H25.2 V30 H20.8 V20.5 H15 Z" fill="#17161B"/>
-        <text x="52" y="34" font-family="'Arial Black', 'Impact', system-ui, sans-serif" font-weight="900" font-size="27" letter-spacing="-0.8" stroke="#17161B" stroke-width="3" paint-order="stroke" fill="#1E5DD8">TYPE<tspan fill="#DF3B2E">KART</tspan></text>
+        <rect x="4" y="5" width="38" height="38" rx="12" fill="#FF9EC1" stroke="#1B2A44" stroke-width="2.4"/>
+        <rect x="9" y="9" width="28" height="26" rx="8" fill="#FFE24A" stroke="#1B2A44" stroke-width="2"/>
+        <path d="M15 16 H31 V20.5 H25.2 V30 H20.8 V20.5 H15 Z" fill="#1B2A44"/>
+        <text x="52" y="34" font-family="'Fredoka', 'Nunito', 'Arial Rounded MT Bold', system-ui, sans-serif" font-weight="800" font-size="25" letter-spacing="0.5" fill="#1E5AB8">TYPE<tspan fill="#E5483B">KART</tspan></text>
       </svg>
     `;
   }

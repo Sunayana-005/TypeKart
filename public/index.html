@@ -41,114 +41,165 @@
   />
 
   <div id="appShell" class="app-shell">
-    <!-- ==================== VIEW 1: SKRIBBL-STYLE HOME & 3D GARAGE ==================== -->
-    <main id="view-home" class="view">
-      <div class="home-stack">
-        <div id="homeLogoSlot" class="home-logo"></div>
+    <!-- ==================== VIEW 1: FULL-VIEWPORT FLOATING ISLAND & TELEMETRY SIDEBAR ==================== -->
+    <main id="view-home" class="view view-home-island">
+      <!-- Full-screen sky backdrop + interactive 3D rotating low-poly floating island -->
+      <section id="islandStage" class="island-stage kart-preview-box theme-valley">
+        <div id="homeKart3dMount" class="island-3d-mount" aria-label="Rotating 3D floating island with your kart"></div>
 
-        <section class="comic-card garage-card">
-          <div id="homeAlert" class="home-alert hidden"></div>
+        <!-- 2D fallback canvas if WebGL is unavailable -->
+        <div class="island-2d-fallback">
+          <canvas id="homeKartCanvas" class="hidden" width="240" height="180"></canvas>
+        </div>
 
-          <div class="garage-top-row">
-            <div class="name-field">
-              <label for="nicknameInput">Racer Name</label>
-              <input id="nicknameInput" type="text" maxlength="16" placeholder="Enter your name" />
+        <!-- Hidden legacy logo slot preserved for app.js hydration -->
+        <div id="homeLogoSlot" class="home-logo hidden"></div>
+
+        <!-- Minimal Top-Right Status Bar -->
+        <header class="island-top-right">
+          <button id="toggleRulesBtn" class="cls-mini-chip" type="button">HOW TO PLAY</button>
+          <div id="deviceBadge" class="cls-mini-chip device-pill"></div>
+        </header>
+
+        <!-- LEFT SIDE: Motorsport Classification / Telemetry Appearance Stack (Image 2 Inspo) -->
+        <aside class="cls-sidebar" aria-label="Kart appearance and garage setup">
+          <div class="cls-hero-header">
+            <span class="cls-eyebrow">GARAGE / LIVE</span>
+            <div class="cls-big-rank">
+              <span class="cls-big-num">TYPE</span><span class="cls-big-denom"> / KART</span>
             </div>
-            <div id="deviceBadge" class="device-pill"></div>
+            <div class="cls-subhead">APPEARANCE / CONFIG</div>
           </div>
 
-          <!-- Skribbl-style Live Hybrid 3D / 2D Kart & Driver Customizer -->
-          <div class="customizer-panel">
-            <div class="customizer-head">
-              <span>Customize Your Kart</span>
-              <div class="customizer-head-actions">
-                <button id="homeThemeToggleBtn" class="btn btn-chip" type="button" title="Cycle through all 9 3D theme worlds">Valley Lake</button>
-                <button id="homeRenderToggleBtn" class="btn btn-chip" type="button" title="Switch between 3D WebGL and 2D fallback">3D WebGL</button>
-                <button id="randomizeKartBtn" class="btn btn-chip" type="button" title="Randomize Kart"></button>
+          <div id="homeAlert" class="home-alert cls-alert hidden"></div>
+
+          <div class="cls-table">
+            <!-- 01: Racer Name -->
+            <div class="cls-row cls-row-red">
+              <span class="cls-idx">1</span>
+              <span class="cls-key">NAME</span>
+              <input
+                id="nicknameInput"
+                class="cls-inline-input"
+                type="text"
+                maxlength="16"
+                placeholder="ENTER NAME"
+                aria-label="Racer Name"
+              />
+            </div>
+
+            <!-- 02: Chassis Selector -->
+            <div class="cls-row cls-row-green">
+              <span class="cls-idx">2</span>
+              <span class="cls-key">CHASSIS</span>
+              <div class="cls-stepper">
+                <button class="step-btn cls-arrow" data-part="chassis" data-dir="-1" type="button" aria-label="Previous chassis"></button>
+                <strong id="chassisNameLabel" class="cls-val">Oobi Kart</strong>
+                <button class="step-btn cls-arrow" data-part="chassis" data-dir="1" type="button" aria-label="Next chassis"></button>
               </div>
             </div>
 
-            <div class="customizer-body">
-              <div class="kart-preview-box">
-                <div id="homeKart3dMount" class="kart-3d-mount"></div>
-                <canvas id="homeKartCanvas" class="hidden" width="240" height="180"></canvas>
+            <!-- 03: Paint Selector (Left bar dynamically syncs to selected paint color!) -->
+            <div id="paintClsRow" class="cls-row cls-row-paint">
+              <span class="cls-idx">3</span>
+              <span class="cls-key">PAINT</span>
+              <div class="cls-stepper">
+                <button class="step-btn cls-arrow" data-part="paint" data-dir="-1" type="button" aria-label="Previous paint"></button>
+                <strong id="paintNameLabel" class="cls-val">Scuderia Red</strong>
+                <button class="step-btn cls-arrow" data-part="paint" data-dir="1" type="button" aria-label="Next paint"></button>
               </div>
+            </div>
 
-              <div class="selector-rows">
-                <div class="selector-row">
-                  <span class="selector-label">Chassis</span>
-                  <div class="selector-stepper">
-                    <button class="step-btn" data-part="chassis" data-dir="-1" type="button" aria-label="Previous chassis"></button>
-                    <strong id="chassisNameLabel">Oobi Kart</strong>
-                    <button class="step-btn" data-part="chassis" data-dir="1" type="button" aria-label="Next chassis"></button>
-                  </div>
-                </div>
+            <!-- 04: Hat Selector -->
+            <div class="cls-row cls-row-amber">
+              <span class="cls-idx">4</span>
+              <span class="cls-key">HAT</span>
+              <div class="cls-stepper">
+                <button class="step-btn cls-arrow" data-part="hat" data-dir="-1" type="button" aria-label="Previous hat"></button>
+                <strong id="hatNameLabel" class="cls-val">GP Visor</strong>
+                <button class="step-btn cls-arrow" data-part="hat" data-dir="1" type="button" aria-label="Next hat"></button>
+              </div>
+            </div>
 
-                <div class="selector-row">
-                  <span class="selector-label">Paint</span>
-                  <div class="selector-stepper">
-                    <button class="step-btn" data-part="paint" data-dir="-1" type="button" aria-label="Previous paint"></button>
-                    <strong id="paintNameLabel">Scuderia Red</strong>
-                    <button class="step-btn" data-part="paint" data-dir="1" type="button" aria-label="Next paint"></button>
-                  </div>
-                </div>
+            <!-- 05: Island / Track Theme -->
+            <div class="cls-row cls-row-blue">
+              <span class="cls-idx">5</span>
+              <span class="cls-key">WORLD</span>
+              <button id="homeThemeToggleBtn" class="cls-action-val" type="button" title="Switch between Valley, Alpine GP, and Cyberpunk 3D themes">Valley</button>
+            </div>
 
-                <div class="selector-row">
-                  <span class="selector-label">Hat</span>
-                  <div class="selector-stepper">
-                    <button class="step-btn" data-part="hat" data-dir="-1" type="button" aria-label="Previous hat"></button>
-                    <strong id="hatNameLabel">GP Visor</strong>
-                    <button class="step-btn" data-part="hat" data-dir="1" type="button" aria-label="Next hat"></button>
-                  </div>
-                </div>
+            <!-- 06: Renderer Toggle -->
+            <div class="cls-row cls-row-violet">
+              <span class="cls-idx">6</span>
+              <span class="cls-key">RENDER</span>
+              <button id="homeRenderToggleBtn" class="cls-action-val" type="button" title="Switch between 3D WebGL and 2D fallback">3D WebGL</button>
+            </div>
+
+            <!-- 07: Randomize Kart -->
+            <div class="cls-row cls-row-teal">
+              <span class="cls-idx">7</span>
+              <span class="cls-key">BUILD</span>
+              <button id="randomizeKartBtn" class="cls-action-val cls-rand-btn" type="button" title="Randomize Kart"></button>
+            </div>
+
+            <!-- 08: Highlighted Light Row (exact Image 2 "YOU" row signature!) — Room Code Join -->
+            <form id="joinCodeForm" class="cls-row cls-row-highlight">
+              <span class="cls-idx">8</span>
+              <input
+                id="joinCodeInput"
+                class="cls-code-input"
+                type="text"
+                maxlength="4"
+                placeholder="ROOM CODE"
+                autocomplete="off"
+                autocapitalize="characters"
+                aria-label="Room code"
+              />
+              <button class="cls-join-btn" type="submit">JOIN</button>
+            </form>
+          </div>
+        </aside>
+
+        <!-- Bottom-Right Race Launch Strip (leaves the rotating floating island unobstructed!) -->
+        <div class="island-launch-bar">
+          <div class="drag-hint">DRAG TO ORBIT</div>
+          <div class="island-cta-row">
+            <button id="quickPlayBtn" class="cls-cta cls-cta-primary" type="button"></button>
+            <button id="createRoomBtn" class="cls-cta cls-cta-secondary" type="button"></button>
+          </div>
+        </div>
+
+        <!-- Collapsible Telemetry-Style How To Play Drawer (hidden by default so landing stays clean) -->
+        <section id="rulesSection" class="cls-rules-drawer hidden" aria-label="How to play">
+          <div class="cls-rules-head">
+            <span>BRIEFING / 60S CHAOS GP</span>
+            <button id="closeRulesBtn" class="cls-drawer-close" type="button" aria-label="Close briefing">CLOSE</button>
+          </div>
+          <div class="rules-strip cls-rules-list">
+            <div class="cls-row cls-row-green cls-rule-item">
+              <div id="ruleIcon1" class="rule-icon"></div>
+              <div>
+                <strong>TYPE TO ACCELERATE</strong>
+                <p>Sustain rolling 3-second speed to keep your Flow Multiplier at 2.0x.</p>
+              </div>
+            </div>
+            <div class="cls-row cls-row-amber cls-rule-item">
+              <div id="ruleIcon2" class="rule-icon"></div>
+              <div>
+                <strong>INLINE POWER-UP WORDS</strong>
+                <p>Big [?] words pop into your sentence on a tight fuse—claim them to hit 1st place.</p>
+              </div>
+            </div>
+            <div class="cls-row cls-row-violet cls-rule-item">
+              <div id="ruleIcon3" class="rule-icon"></div>
+              <div>
+                <strong>DODGE EASY BAIT</strong>
+                <p>Short [¿] words hide Cursed Traps—tap Space before typing to swerve past them.</p>
               </div>
             </div>
           </div>
-
-          <!-- Primary Skribbl-style Actions -->
-          <div class="home-actions">
-            <button id="quickPlayBtn" class="btn btn-play btn-lg" type="button"></button>
-            <button id="createRoomBtn" class="btn btn-create btn-lg" type="button"></button>
-          </div>
-
-          <form id="joinCodeForm" class="join-code-row">
-            <input
-              id="joinCodeInput"
-              type="text"
-              maxlength="4"
-              placeholder="Room code (e.g. K9P4)"
-              autocomplete="off"
-              autocapitalize="characters"
-            />
-            <button class="btn btn-outline" type="submit">Join Room</button>
-          </form>
         </section>
-
-        <!-- Compact 3-Card Comic Rules Strip (Zero Emojis) -->
-        <section class="rules-strip">
-          <div class="rule-card">
-            <div id="ruleIcon1" class="rule-icon"></div>
-            <div>
-              <strong>Type to Accelerate</strong>
-              <p>Sustain rolling 3-second speed to keep your Flow Multiplier at 2.0x.</p>
-            </div>
-          </div>
-          <div class="rule-card">
-            <div id="ruleIcon2" class="rule-icon"></div>
-            <div>
-              <strong>Inline Power-Up Words</strong>
-              <p>Big [?] words pop into your sentence on a tight fuse—claim them to hit 1st place.</p>
-            </div>
-          </div>
-          <div class="rule-card rule-card-trap">
-            <div id="ruleIcon3" class="rule-icon"></div>
-            <div>
-              <strong>Dodge Easy Bait</strong>
-              <p>Short [¿] words hide Cursed Traps—tap Space before typing to swerve past them.</p>
-            </div>
-          </div>
-        </section>
-      </div>
+      </section>
     </main>
 
     <!-- ==================== VIEW 2: LOBBY ==================== -->

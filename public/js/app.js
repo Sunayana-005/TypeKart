@@ -114,8 +114,8 @@
   document.getElementById("ruleIcon3").innerHTML = getIconSvg("mimic_box", 34);
 
   randomizeKartBtn.innerHTML = `${getIconSvg("dice", 18)} <span>Randomize</span>`;
-  quickPlayBtn.innerHTML = `${getIconSvg("flag_checkered", 20)} <span>Play (Quick Match)</span>`;
-  createRoomBtn.innerHTML = `${getIconSvg("qr_scan", 20)} <span>Create Private Room</span>`;
+  quickPlayBtn.innerHTML = `${getIconSvg("flag_checkered", 18)} <span>Play Quick Match</span>`;
+  createRoomBtn.innerHTML = `${getIconSvg("qr_scan", 18)} <span>Create Private Room</span>`;
   muteBtn.innerHTML = getIconSvg("sound_on", 20);
   inkOverlayEl.innerHTML = window.Visuals.getInkSplatSvg();
 
@@ -318,10 +318,30 @@
   }
 
   function updateCustomizerLabels() {
+    const activePaint = KART_PAINTS[myKart.paintIdx];
     chassisNameLabel.textContent = CHASSIS_LIST[myKart.chassisIdx].name;
-    paintNameLabel.textContent = KART_PAINTS[myKart.paintIdx].name;
+    paintNameLabel.textContent = activePaint.name;
     hatNameLabel.textContent = HAT_LIST[myKart.hatIdx].name;
+    const paintRow = document.getElementById("paintClsRow");
+    if (paintRow && activePaint) {
+      paintRow.style.setProperty("--active-paint-color", activePaint.primary);
+    }
     if (garage3d) garage3d.setKart(getKartConfig());
+  }
+
+  // Collapsible telemetry briefing drawer toggle on the landing page
+  const toggleRulesBtn = document.getElementById("toggleRulesBtn");
+  const closeRulesBtn = document.getElementById("closeRulesBtn");
+  const rulesSection = document.getElementById("rulesSection");
+  if (toggleRulesBtn && rulesSection) {
+    toggleRulesBtn.addEventListener("click", () => {
+      rulesSection.classList.toggle("hidden");
+    });
+  }
+  if (closeRulesBtn && rulesSection) {
+    closeRulesBtn.addEventListener("click", () => {
+      rulesSection.classList.add("hidden");
+    });
   }
 
   document.querySelectorAll(".step-btn").forEach((btn) => {

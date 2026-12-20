@@ -914,115 +914,496 @@ function animateKartRig(rig, { speedRatio = 0.5, steer = 0, status = "normal", d
   }
 }
 
-// ==================== 1. GARAGE 3D CYBER TURNTABLE ====================
+// ==================== 1. GARAGE 3D ROTATING LOW-POLY FLOATING ISLAND ====================
 
 function createGarage3D(containerEl) {
   if (!containerEl || !canUseWebGL()) return null;
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const initW = containerEl.clientWidth || window.innerWidth;
+  const initH = containerEl.clientHeight || window.innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setSize(containerEl.clientWidth || 240, containerEl.clientHeight || 180);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.setSize(initW, initH);
   containerEl.innerHTML = "";
   containerEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  // Real HDR-style reflections on glossy clearcoat car paint & chrome rims!
   const gPmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = gPmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 1.05;
-  const camera = new THREE.PerspectiveCamera(
-    40,
-    (containerEl.clientWidth || 240) / (containerEl.clientHeight || 180),
-    0.1,
-    50
-  );
-  camera.position.set(0, 2.25, 4.9);
-  camera.lookAt(0, 0.65, 0);
+  scene.environmentIntensity = 0.72;
 
-  scene.add(new THREE.HemisphereLight(0xd9f7ff, 0x3b1866, 1.35));
-  const cyanRim = new THREE.DirectionalLight(NEON_CYAN, 1.4);
-  cyanRim.position.set(-4, 5, 4);
-  const magRim = new THREE.DirectionalLight(NEON_MAGENTA, 1.3);
-  magRim.position.set(5, 4, -3);
-  const key = new THREE.DirectionalLight(0xffffff, 1.2);
-  key.position.set(0, 7, 5);
-  scene.add(cyanRim, magRim, key);
+  const camera = new THREE.PerspectiveCamera(36, initW / Math.max(1, initH), 0.1, 120);
+  camera.position.set(0, 6.4, 21.5);
+  camera.lookAt(0, 0.15, 0);
 
-  // Dark obsidian cyber turntable plinth with glowing neon ring
-  const plinth = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.75, 1.9, 0.28, 32),
-    new THREE.MeshStandardMaterial({ color: 0x161229, roughness: 0.35, metalness: 0.7 })
-  );
-  plinth.position.y = -0.14;
-  scene.add(plinth);
+  // Soft daylight poly-indie lighting
+  const hemi = new THREE.HemisphereLight(0xf6fbff, 0x7d9961, 1.35);
+  const sunKey = new THREE.DirectionalLight(0xfff7e6, 2.05);
+  sunKey.position.set(11, 18, 12);
+  sunKey.castShadow = true;
+  sunKey.shadow.mapSize.width = 1024;
+  sunKey.shadow.mapSize.height = 1024;
+  sunKey.shadow.camera.near = 2;
+  sunKey.shadow.camera.far = 42;
+  const sBound = 9.5;
+  sunKey.shadow.camera.left = -sBound;
+  sunKey.shadow.camera.right = sBound;
+  sunKey.shadow.camera.top = sBound;
+  sunKey.shadow.camera.bottom = -sBound;
+  sunKey.shadow.bias = -0.0005;
 
-  const rimMat = new THREE.MeshBasicMaterial({ color: NEON_CYAN });
-  const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(1.78, 0.05, 8, 48),
-    rimMat
-  );
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = 0.0;
-  scene.add(rim);
+  const skyRim = new THREE.DirectionalLight(0x9bd2ff, 0.85);
+  skyRim.position.set(-12, 8, -10);
+  scene.add(hemi, sunKey, skyRim);
 
-  function setTheme(themeName) {
-    const custom = getGarageThemeStyle(themeName);
-    if (custom) {
-      plinth.material.color.setHex(custom.plinth);
-      plinth.material.metalness = custom.metal;
-      plinth.material.roughness = custom.rough;
-      rimMat.color.setHex(custom.rim);
-      cyanRim.color.setHex(custom.c1);
-      magRim.color.setHex(custom.c2);
-      key.intensity = custom.key;
-      return;
-    }
-    const isAlpine = themeName === "alpine";
-    const isValley = themeName === "valley";
-    plinth.material.color.setHex(isValley ? 0x2f5e1e : isAlpine ? 0x3b3f47 : 0x161229);
-    plinth.material.metalness = isAlpine || isValley ? 0.15 : 0.7;
-    plinth.material.roughness = isAlpine || isValley ? 0.78 : 0.35;
-    rimMat.color.setHex(isValley ? 0x45c76c : isAlpine ? 0x00a8e8 : NEON_CYAN);
-    cyanRim.color.setHex(isAlpine || isValley ? 0xffe4bc : NEON_CYAN);
-    magRim.color.setHex(isAlpine || isValley ? 0x8fb8e6 : NEON_MAGENTA);
-    key.intensity = isAlpine || isValley ? 1.85 : 1.2;
+  // Deterministic pseudo-random helper so the island silhouette is sculpted cleanly
+  let seed = 1337;
+  function rand() {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
   }
 
-  const stageGroup = new THREE.Group();
-  scene.add(stageGroup);
+  const islandGroup = new THREE.Group();
+  scene.add(islandGroup);
+
+  const ISLAND_SIDES = 12;
+  const TOP_RADIUS = 6.95;
+  const ROCK_DEPTH = 4.6;
+
+  // Shared radial rim jitter so grass cap and rocky cone seam match perfectly
+  const rimScales = [];
+  for (let i = 0; i < ISLAND_SIDES; i++) {
+    rimScales.push(0.92 + rand() * 0.15);
+  }
+
+  // --- A. Faceted Rocky Cone Underside ---
+  const rockBaseGeo = new THREE.CylinderGeometry(TOP_RADIUS * 0.99, 0.35, ROCK_DEPTH, ISLAND_SIDES, 4, false);
+  const rockPos = rockBaseGeo.attributes.position;
+  for (let i = 0; i < rockPos.count; i++) {
+    const x = rockPos.getX(i);
+    const y = rockPos.getY(i);
+    const z = rockPos.getZ(i);
+    const t = (ROCK_DEPTH * 0.5 - y) / ROCK_DEPTH; // 0 = top rim, 1 = bottom tip
+    const r = Math.hypot(x, z);
+    if (r > 0.01) {
+      const angle = Math.atan2(z, x);
+      const bin = Math.round(((angle + Math.PI * 2) % (Math.PI * 2)) / ((Math.PI * 2) / ISLAND_SIDES)) % ISLAND_SIDES;
+      // Slightly convex shoulder, tapered faceted tip
+      const ringTaper = t < 0.08 ? 1.0 : t < 0.36 ? 0.94 : t < 0.7 ? 0.88 : 0.9;
+      const jitter = t < 0.05 ? rimScales[bin] : rimScales[bin] * (0.86 + Math.sin(bin * 2.7 + t * 5.2) * 0.12) * ringTaper;
+      rockPos.setX(i, x * jitter);
+      rockPos.setZ(i, z * jitter);
+      if (t > 0.08 && t < 0.98) {
+        rockPos.setY(i, y + Math.cos(bin * 3.1 + t * 4.4) * 0.22);
+      }
+    } else if (y < 0) {
+      rockPos.setY(i, y - 0.35);
+    }
+  }
+  const rockGeo = rockBaseGeo.toNonIndexed();
+  rockGeo.computeVertexNormals();
+  const rockColorAttr = new Float32Array(rockGeo.attributes.position.count * 3);
+  rockGeo.setAttribute("color", new THREE.BufferAttribute(rockColorAttr, 3));
+  const rockMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.94,
+    metalness: 0.02,
+    flatShading: true
+  });
+  const rockMesh = new THREE.Mesh(rockGeo, rockMat);
+  rockMesh.position.y = -ROCK_DEPTH * 0.5 - 0.08;
+  rockMesh.receiveShadow = true;
+  rockMesh.castShadow = true;
+  islandGroup.add(rockMesh);
+
+  // --- B. Faceted Grass Top Plateau ---
+  const GRASS_H = 0.44;
+  const grassBaseGeo = new THREE.CylinderGeometry(TOP_RADIUS * 1.015, TOP_RADIUS * 0.995, GRASS_H, ISLAND_SIDES, 1, false);
+  const gPos = grassBaseGeo.attributes.position;
+  for (let i = 0; i < gPos.count; i++) {
+    const x = gPos.getX(i);
+    const y = gPos.getY(i);
+    const z = gPos.getZ(i);
+    const r = Math.hypot(x, z);
+    if (r > 0.1) {
+      const angle = Math.atan2(z, x);
+      const bin = Math.round(((angle + Math.PI * 2) % (Math.PI * 2)) / ((Math.PI * 2) / ISLAND_SIDES)) % ISLAND_SIDES;
+      gPos.setX(i, x * rimScales[bin]);
+      gPos.setZ(i, z * rimScales[bin]);
+      // Very subtle grass mounding on outer rim, keep center flat for road & car
+      if (y > 0) gPos.setY(i, y + Math.sin(bin * 1.9) * 0.045);
+    }
+  }
+  const grassGeo = grassBaseGeo.toNonIndexed();
+  grassGeo.computeVertexNormals();
+  const grassColorAttr = new Float32Array(grassGeo.attributes.position.count * 3);
+  grassGeo.setAttribute("color", new THREE.BufferAttribute(grassColorAttr, 3));
+  const grassMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.88,
+    metalness: 0.0,
+    flatShading: true
+  });
+  const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+  grassMesh.position.y = GRASS_H * 0.5 - 0.14;
+  grassMesh.receiveShadow = true;
+  grassMesh.castShadow = true;
+  islandGroup.add(grassMesh);
+
+  const surfaceY = GRASS_H - 0.14; // ~0.30
+
+  // --- C. Curved Asphalt Road Ribbon Sweeping Across the Island ---
+  const roadCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-6.2, surfaceY + 0.04, -2.5),
+    new THREE.Vector3(-3.3, surfaceY + 0.04, -0.35),
+    new THREE.Vector3(-0.35, surfaceY + 0.04, 1.55),
+    new THREE.Vector3(2.8, surfaceY + 0.04, 1.35),
+    new THREE.Vector3(6.2, surfaceY + 0.04, -0.15)
+  ]);
+
+  function buildRoadStrip(curve, halfWidth, yOffset, segs) {
+    const verts = [];
+    const indices = [];
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const pt = curve.getPointAt(t);
+      const tan = curve.getTangentAt(t);
+      const normal = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+      const l = pt.clone().addScaledVector(normal, -halfWidth);
+      const r = pt.clone().addScaledVector(normal, halfWidth);
+      verts.push(l.x, yOffset, l.z, r.x, yOffset, r.z);
+      if (i < segs) {
+        const base = i * 2;
+        indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const shoulderMat = new THREE.MeshStandardMaterial({ color: 0xbac2ca, roughness: 0.9, flatShading: true });
+  const shoulderMesh = new THREE.Mesh(buildRoadStrip(roadCurve, 1.38, surfaceY + 0.025, 34), shoulderMat);
+  shoulderMesh.receiveShadow = true;
+  islandGroup.add(shoulderMesh);
+
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x8d959e, roughness: 0.85, flatShading: true });
+  const roadMesh = new THREE.Mesh(buildRoadStrip(roadCurve, 1.18, surfaceY + 0.045, 34), roadMat);
+  roadMesh.receiveShadow = true;
+  islandGroup.add(roadMesh);
+
+  // Subtle dashed center line (visible & extra crisp in Cyber theme)
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xe6edf5, transparent: true, opacity: 0.65 });
+  const dashGroup = new THREE.Group();
+  for (let i = 1; i < 10; i++) {
+    const t = i / 10;
+    const pt = roadCurve.getPointAt(t);
+    const tan = roadCurve.getTangentAt(t);
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.02, 0.56), dashMat);
+    dash.position.set(pt.x, surfaceY + 0.06, pt.z);
+    dash.rotation.y = Math.atan2(tan.x, tan.z);
+    dashGroup.add(dash);
+  }
+  islandGroup.add(dashGroup);
+
+  // --- D. Cute Low-Poly Rounded Trees, Bushes, and Pebbles ---
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8c623c, roughness: 0.95, flatShading: true });
+  const leafPaletteValley = [0xa4e650, 0x8fd642, 0xb8f068, 0x77c43c];
+  const leafMats = leafPaletteValley.map(
+    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0.0, flatShading: true })
+  );
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0x88cf42, roughness: 0.9, flatShading: true });
+  const pebbleMat = new THREE.MeshStandardMaterial({ color: 0xd9e0da, roughness: 0.95, flatShading: true });
+
+  function isSafeFromRoad(x, z, minClearance = 2.0) {
+    for (let i = 0; i <= 20; i++) {
+      const p = roadCurve.getPointAt(i / 20);
+      if (Math.hypot(x - p.x, z - p.z) < minClearance) return false;
+    }
+    return true;
+  }
+
+  function addLowPolyTree(x, z, scale = 1, matIdx = 0) {
+    const tree = new THREE.Group();
+    const trunkH = 0.95 * scale;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.13 * scale, trunkH, 6), trunkMat);
+    trunk.position.y = trunkH * 0.5;
+    trunk.castShadow = true;
+    tree.add(trunk);
+
+    const crownMain = new THREE.Mesh(new THREE.IcosahedronGeometry(0.56 * scale, 0), leafMats[matIdx % leafMats.length]);
+    crownMain.position.set(0, trunkH + 0.34 * scale, 0);
+    crownMain.rotation.set(rand() * 2, rand() * 2, rand() * 2);
+    crownMain.castShadow = true;
+    crownMain.receiveShadow = true;
+    tree.add(crownMain);
+
+    if (scale > 0.88) {
+      const puff = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.36 * scale, 0),
+        leafMats[(matIdx + 1) % leafMats.length]
+      );
+      puff.position.set((rand() - 0.5) * 0.45 * scale, trunkH + 0.14 * scale, (rand() - 0.5) * 0.4 * scale);
+      puff.castShadow = true;
+      tree.add(puff);
+    }
+
+    tree.position.set(x, surfaceY, z);
+    islandGroup.add(tree);
+  }
+
+  const treeSpots = [
+    [-4.3, -4.0, 1.05], [-2.5, -4.4, 0.9], [-0.4, -4.2, 1.18], [1.4, -3.5, 0.85],
+    [3.1, -3.8, 1.02], [4.6, -2.5, 0.95], [1.9, -1.6, 1.12], [-1.3, -2.1, 0.92],
+    [-3.7, -2.3, 0.8], [-2.8, 2.9, 0.88], [0.4, 4.3, 0.86], [2.9, 4.0, 0.94],
+    [4.5, 2.6, 0.78], [-4.4, 2.0, 0.82]
+  ];
+  treeSpots.forEach(([tx, tz, sc], idx) => {
+    if (isSafeFromRoad(tx, tz, 1.95) && Math.hypot(tx, tz) < TOP_RADIUS * 0.84) {
+      addLowPolyTree(tx, tz, sc, idx);
+    }
+  });
+
+  // Scattered low-poly shrubs & pebbles
+  for (let i = 0; i < 16; i++) {
+    const a = rand() * Math.PI * 2;
+    const rad = 2.0 + rand() * 3.8;
+    const px = Math.cos(a) * rad;
+    const pz = Math.sin(a) * rad;
+    if (!isSafeFromRoad(px, pz, 1.65)) continue;
+    if (i % 2 === 0) {
+      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24 + rand() * 0.16, 0), bushMat);
+      bush.scale.set(1.2, 0.78, 1.0);
+      bush.position.set(px, surfaceY + 0.1, pz);
+      bush.castShadow = true;
+      islandGroup.add(bush);
+    } else {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 + rand() * 0.14, 0), pebbleMat);
+      rock.scale.set(1.3, 0.58, 1.0);
+      rock.position.set(px, surfaceY + 0.06, pz);
+      rock.rotation.y = rand() * Math.PI;
+      islandGroup.add(rock);
+    }
+  }
+
+  // --- E. Fluffy Low-Poly Floating Clouds ---
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.92,
+    metalness: 0.0,
+    flatShading: true
+  });
+  const clouds = [];
+  function createLowPolyCloud(x, y, z, s) {
+    const g = new THREE.Group();
+    const parts = [
+      [0, 0, 0, 0.65],
+      [-0.58, -0.1, 0.06, 0.45],
+      [0.58, -0.08, -0.04, 0.48],
+      [0.18, 0.28, 0.05, 0.42]
+    ];
+    parts.forEach(([ox, oy, oz, r]) => {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), cloudMat);
+      puff.position.set(ox, oy, oz);
+      puff.scale.set(1.15, 0.85, 0.95);
+      g.add(puff);
+    });
+    g.scale.setScalar(s);
+    g.position.set(x, y, z);
+    scene.add(g);
+    clouds.push({ group: g, baseAngle: Math.atan2(z, x), radius: Math.hypot(x, z), baseY: y, speed: 0.04 + rand() * 0.05, phase: rand() * Math.PI * 2 });
+  }
+  createLowPolyCloud(-6.5, 4.3, -3.8, 1.05);
+  createLowPolyCloud(6.2, 4.8, -5.2, 0.92);
+  createLowPolyCloud(0.8, 5.4, -7.2, 0.82);
+
+  // --- F. Theme Vertex Painter ---
+  function paintFacetedVertices(geo, paletteHexes, heightMin, heightMax, isGrass) {
+    const pos = geo.attributes.position;
+    const col = geo.attributes.color;
+    const c = new THREE.Color();
+    for (let i = 0; i < pos.count; i += 3) {
+      const avgY = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3;
+      const t = Math.max(0, Math.min(1, (avgY - heightMin) / Math.max(0.001, heightMax - heightMin)));
+      const pick = isGrass
+        ? paletteHexes[Math.floor((Math.sin(i * 0.73) * 0.5 + 0.5) * paletteHexes.length) % paletteHexes.length]
+        : paletteHexes[Math.min(paletteHexes.length - 1, Math.floor((1 - t) * paletteHexes.length))];
+      c.setHex(pick);
+      // Slight per-triangle brightness shift for handcrafted poly-indie pop
+      const shift = 0.93 + ((Math.sin(i * 1.91) * 0.5 + 0.5) * 0.14);
+      c.multiplyScalar(shift);
+      for (let k = 0; k < 3; k++) {
+        col.setXYZ(i + k, c.r, c.g, c.b);
+      }
+    }
+    col.needsUpdate = true;
+  }
+
+  function setTheme(themeName) {
+    if (themeName === "alpine") {
+      paintFacetedVertices(rockGeo, [0x7e838c, 0x676d77, 0x4f5661, 0x3f4652], -ROCK_DEPTH * 0.5, ROCK_DEPTH * 0.5, false);
+      paintFacetedVertices(grassGeo, [0xdbe8d8, 0xbcd4c2, 0x9ec4ad, 0xeef5ef], -GRASS_H * 0.5, GRASS_H * 0.5, true);
+      roadMat.color.setHex(0x5d6673);
+      shoulderMat.color.setHex(0xb8c3cf);
+      dashMat.color.setHex(0xf4f8fc);
+      dashMat.opacity = 0.7;
+      leafMats.forEach((m, i) => m.color.setHex([0x6ba68e, 0x558d79, 0x82bba3, 0x467665][i]));
+      bushMat.color.setHex(0x5f947e);
+      cloudMat.color.setHex(0xf7fbff);
+      hemi.color.setHex(0xeaf4ff);
+      hemi.groundColor.setHex(0x697685);
+      sunKey.color.setHex(0xfff1dc);
+      sunKey.intensity = 2.0;
+      skyRim.color.setHex(0x88b8ef);
+      skyRim.intensity = 1.05;
+    } else if (themeName === "cyber") {
+      paintFacetedVertices(rockGeo, [0x2a2448, 0x201a3a, 0x17122c, 0x100b21], -ROCK_DEPTH * 0.5, ROCK_DEPTH * 0.5, false);
+      paintFacetedVertices(grassGeo, [0x25405c, 0x1e3550, 0x2a4e6b, 0x192e46], -GRASS_H * 0.5, GRASS_H * 0.5, true);
+      roadMat.color.setHex(0x1f2233);
+      shoulderMat.color.setHex(0x00d9ff);
+      dashMat.color.setHex(0xff52c9);
+      dashMat.opacity = 0.92;
+      leafMats.forEach((m, i) => m.color.setHex([0x00b8d9, 0x5f59ff, 0x2cd4b2, 0x8b46ff][i]));
+      bushMat.color.setHex(0x00a896);
+      cloudMat.color.setHex(0x514780);
+      hemi.color.setHex(0x9ceeff);
+      hemi.groundColor.setHex(0x3a1868);
+      sunKey.color.setHex(0xd4f7ff);
+      sunKey.intensity = 1.65;
+      skyRim.color.setHex(NEON_MAGENTA);
+      skyRim.intensity = 1.35;
+    } else {
+      // Default "valley": vibrant low-poly island matching Image 1!
+      paintFacetedVertices(rockGeo, [0xc4a57c, 0xa8875f, 0x8b6c48, 0x6f5336], -ROCK_DEPTH * 0.5, ROCK_DEPTH * 0.5, false);
+      paintFacetedVertices(grassGeo, [0xbcf065, 0xa8e050, 0x99d643, 0xc9f473], -GRASS_H * 0.5, GRASS_H * 0.5, true);
+      roadMat.color.setHex(0x8c959f);
+      shoulderMat.color.setHex(0xc2cad1);
+      dashMat.color.setHex(0xffffff);
+      dashMat.opacity = 0.62;
+      leafMats.forEach((m, i) => m.color.setHex(leafPaletteValley[i]));
+      bushMat.color.setHex(0x86cf42);
+      cloudMat.color.setHex(0xffffff);
+      hemi.color.setHex(0xf4fbff);
+      hemi.groundColor.setHex(0x829f5e);
+      sunKey.color.setHex(0xfff8ea);
+      sunKey.intensity = 2.05;
+      skyRim.color.setHex(0x9bd2ff);
+      skyRim.intensity = 0.9;
+    }
+  }
+
+  setTheme("valley");
+
+  // --- G. Player Kart Mounted Right on the Curved Road ---
+  const kartAnchor = new THREE.Group();
+  const roadMidPt = roadCurve.getPointAt(0.5);
+  const roadMidTan = roadCurve.getTangentAt(0.5);
+  kartAnchor.position.set(roadMidPt.x, surfaceY + 0.055, roadMidPt.z);
+  kartAnchor.rotation.y = Math.atan2(roadMidTan.x, roadMidTan.z);
+  islandGroup.add(kartAnchor);
 
   let currentRig = null;
   let lastConfig = null;
+
+  function enableCastShadows(obj) {
+    obj.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+  }
 
   function setKart(config) {
     lastConfig = { ...config };
     const keyStr = `${config.chassis}|${config.paint}|${config.hat}`;
     if (currentRig && currentRig.configKey === keyStr) return;
-    if (currentRig) stageGroup.remove(currentRig.root);
+    if (currentRig) kartAnchor.remove(currentRig.root);
     currentRig = createKartRig(config);
-    stageGroup.add(currentRig.root);
+    currentRig.root.scale.setScalar(1.06);
+    enableCastShadows(currentRig.root);
+    kartAnchor.add(currentRig.root);
   }
 
   preloadAllModels().then(() => {
     if (lastConfig) {
-      if (currentRig) stageGroup.remove(currentRig.root);
+      if (currentRig) kartAnchor.remove(currentRig.root);
       currentRig = createKartRig(lastConfig);
-      stageGroup.add(currentRig.root);
+      currentRig.root.scale.setScalar(1.06);
+      enableCastShadows(currentRig.root);
+      kartAnchor.add(currentRig.root);
     }
   });
 
+  // --- H. Interactive Drag-to-Orbit + Gentle Auto Rotation ---
+  let dragActive = false;
+  let dragLastX = 0;
+  let dragYawOffset = 0;
+  let lastInteractionTime = 0;
+
+  renderer.domElement.style.cursor = "grab";
+  renderer.domElement.addEventListener("pointerdown", (e) => {
+    dragActive = true;
+    dragLastX = e.clientX;
+    lastInteractionTime = performance.now();
+    renderer.domElement.style.cursor = "grabbing";
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!dragActive) return;
+    const dx = e.clientX - dragLastX;
+    dragLastX = e.clientX;
+    dragYawOffset += dx * 0.009;
+    lastInteractionTime = performance.now();
+  });
+  window.addEventListener("pointerup", () => {
+    dragActive = false;
+    renderer.domElement.style.cursor = "grab";
+  });
+
   function render(timeSec) {
-    const w = containerEl.clientWidth || 240;
-    const h = containerEl.clientHeight || 180;
-    if (renderer.domElement.width !== Math.round(w * renderer.getPixelRatio())) {
-      camera.aspect = w / h;
+    const w = containerEl.clientWidth || window.innerWidth;
+    const h = containerEl.clientHeight || window.innerHeight;
+    if (renderer.domElement.width !== Math.round(w * renderer.getPixelRatio()) ||
+        renderer.domElement.height !== Math.round(h * renderer.getPixelRatio())) {
+      camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     }
-    stageGroup.rotation.y = timeSec * 0.75 + Math.PI * 0.85;
+
+    // Offset look-at slightly left on wide screens so island sits nicely beside the left sidebar!
+    const wide = w >= 860;
+    const camX = wide ? -1.4 : 0;
+    const camZ = wide ? 21.2 : 24.5;
+    camera.position.set(camX, 6.2, camZ);
+    camera.lookAt(wide ? -1.85 : 0, 0.25, 0);
+
+    // Smoothly auto-rotate when user isn't dragging
+    const idleFor = (performance.now() - lastInteractionTime) / 1000;
+    if (!dragActive && idleFor > 1.2) {
+      dragYawOffset += 0.0038;
+    }
+
+    islandGroup.rotation.y = dragYawOffset + Math.PI * 0.08;
+    islandGroup.position.y = Math.sin(timeSec * 1.15) * 0.16;
+
+    // Drift fluffy clouds gently around the sky
+    for (const c of clouds) {
+      const a = c.baseAngle + timeSec * c.speed;
+      c.group.position.x = Math.cos(a) * c.radius;
+      c.group.position.z = Math.sin(a) * c.radius;
+      c.group.position.y = c.baseY + Math.sin(timeSec * 0.9 + c.phase) * 0.18;
+      c.group.rotation.y = -a;
+    }
+
     if (currentRig) {
-      animateKartRig(currentRig, { speedRatio: 0.4, steer: 0, status: "normal", dt: 0.016, timeSec });
+      animateKartRig(currentRig, { speedRatio: 0.25, steer: Math.sin(timeSec * 0.7) * 0.08, status: "normal", dt: 0.016, timeSec });
     }
     renderer.render(scene, camera);
   }
