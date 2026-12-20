@@ -397,6 +397,145 @@
   let overtakeQuipUntil = 0;
   let lastFrameTs = performance.now();
 
+  // Smooth client-side dead-reckoning state for zero-step realtime rival movement
+  const RIVAL_LANES_3D = [-3.6, 3.6, -1.9, 1.9, -4.6, 4.6];
+  const RIVAL_LANES_2D = [-0.46, 0.46, -0.26, 0.26, -0.64, 0.64];
+  const visualRivals = new Map();
+  const rivalLabelNodes = new Map();
+  let overtakeBubbleEl = null;
+  let localVisualDist = 0;
+
+  function hashId(str) {
+    let h = 2166136261;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h);
+  }
+
+  function resetVisualRaceState() {
+    visualRivals.clear();
+    localVisualDist = 0;
+    for (const el of rivalLabelNodes.values()) el.remove();
+    rivalLabelNodes.clear();
+    if (overtakeBubbleEl) {
+      overtakeBubbleEl.remove();
+      overtakeBubbleEl = null;
+    }
+  }
+
+  function syncRemoteTargets(players, nowTs = performance.now()) {
+    const aliveIds = new Set();
+    for (const p of players) {
+      if (p.id === socket.id) continue;
+      aliveIds.add(p.id);
+      const serverDist = Number(p.distance) || 0;
+      const serverSpeed = Number(p.speedKmh) || 0;
+      let st = visualRivals.get(p.id);
+      if (!st) {
+        st = {
+          targetDist: serverDist,
+          visualDist: serverDist,
+          lastGainDist: serverDist,
+          lastGainTs: nowTs,
+          estMps: serverSpeed / 3.6,
+          targetSpeed: serverSpeed,
+          visualSpeed: serverSpeed,
+          lastServerTs: nowTs,
+          slotKey: typeof p.slotIndex === "number" ? p.slotIndex : 1000 + (hashId(p.id) % 997)
+        };
+        visualRivals.set(p.id, st);
+        continue;
+      }
+
+      // Compute empirical forward velocity from actual distance gains (works for humans, mobile parity & bots!)
+      const gain = serverDist - st.lastGainDist;
+      const elapsedSec = (nowTs - st.lastGainTs) / 1000;
+      if (gain > 0 && elapsedSec >= 0.04) {
+        const rawMps = Math.max(0, Math.min(130, gain / elapsedSec));
+        st.estMps = st.estMps > 0.5 ? st.estMps * 0.45 + rawMps * 0.55 : rawMps;
+        st.lastGainDist = serverDist;
+        st.lastGainTs = nowTs;
+      } else if (serverSpeed > 5 && nowTs - st.lastGainTs > 900) {
+        // Gentle fallback to reported speedKmh if between long words
+        const fallbackMps = Math.max(0, Math.min(90, serverSpeed / 3.6));
+        st.estMps = st.estMps * 0.7 + fallbackMps * 0.3;
+      }
+
+      st.targetDist = Math.max(st.targetDist, serverDist);
+      st.targetSpeed = serverSpeed;
+      st.lastServerTs = nowTs;
+      if (typeof p.slotIndex === "number") st.slotKey = p.slotIndex;
+    }
+
+    for (const id of Array.from(visualRivals.keys())) {
+      if (!aliveIds.has(id)) visualRivals.delete(id);
+    }
+  }
+
+  function buildSmoothRivals(players, dt, nowTs, isPlaying) {
+    const others = players
+      .filter((p) => p.id !== socket.id)
+      .sort((a, b) => {
+        const sa = typeof a.slotIndex === "number" ? a.slotIndex : 1000 + (hashId(a.id) % 997);
+        const sb = typeof b.slotIndex === "number" ? b.slotIndex : 1000 + (hashId(b.id) % 997);
+        if (sa !== sb) return sa - sb;
+        return String(a.id).localeCompare(String(b.id));
+      });
+
+    const distAlpha = 1 - Math.exp(-6.5 * dt);
+    const speedAlpha = 1 - Math.exp(-8.0 * dt);
+
+    return others.map((p, stableIdx) => {
+      let st = visualRivals.get(p.id);
+      if (!st) {
+        st = {
+          targetDist: Number(p.distance) || 0,
+          visualDist: Number(p.distance) || 0,
+          lastGainDist: Number(p.distance) || 0,
+          lastGainTs: nowTs,
+          estMps: (Number(p.speedKmh) || 0) / 3.6,
+          targetSpeed: Number(p.speedKmh) || 0,
+          visualSpeed: Number(p.speedKmh) || 0,
+          lastServerTs: nowTs,
+          slotKey: stableIdx
+        };
+        visualRivals.set(p.id, st);
+      }
+
+      if (isPlaying) {
+        // Extrapolate smoothly between packets so rivals NEVER move step-by-step
+        const sinceServerSec = Math.max(0, (nowTs - st.lastServerTs) / 1000);
+        const sinceGainSec = Math.max(0, (nowTs - st.lastGainTs) / 1000);
+        if (sinceGainSec > 1.4) {
+          // Smoothly coast down if a rival stopped typing
+          st.estMps *= Math.exp(-2.8 * dt);
+        }
+        const statusScale =
+          p.status === "spinout" ? 0.3 :
+          p.status === "shrunk" || p.status === "flat_tire" ? 0.6 :
+          p.status === "boost" ? 1.25 : 1.0;
+        const maxLead = Math.min(28, st.estMps * 0.42 + 6);
+        const predicted = st.targetDist + Math.min(maxLead, st.estMps * statusScale * Math.min(sinceServerSec, 0.45));
+        st.visualDist += (predicted - st.visualDist) * distAlpha;
+        st.visualSpeed += (st.targetSpeed - st.visualSpeed) * speedAlpha;
+      } else {
+        st.visualDist = st.targetDist;
+        st.visualSpeed = 0;
+      }
+
+      return {
+        ...p,
+        distance: st.visualDist,
+        speedKmh: st.visualSpeed,
+        laneX: RIVAL_LANES_3D[stableIdx % RIVAL_LANES_3D.length],
+        lane2D: RIVAL_LANES_2D[stableIdx % RIVAL_LANES_2D.length]
+      };
+    });
+  }
+
   // Initialize Inline-Special Typing Engine
   const engine = window.createTypingEngine({
     inputEl: document.getElementById("typingInput"),
@@ -762,25 +901,64 @@
   }
 
   function render3DRivalLabels(labels, ts) {
-    let html = "";
+    const seen = new Set();
     for (const item of labels) {
+      seen.add(item.id);
+      let el = rivalLabelNodes.get(item.id);
+      if (!el) {
+        el = document.createElement("div");
+        const dot = document.createElement("span");
+        dot.className = "paint-dot";
+        const text = document.createElement("span");
+        el.appendChild(dot);
+        el.appendChild(text);
+        el._dot = dot;
+        el._text = text;
+        el._sig = "";
+        rivalLabelsLayer.appendChild(el);
+        rivalLabelNodes.set(item.id, el);
+      }
+
       const paint = getPaintById(item.paint);
       const isSab = item.status === "spinout" || item.status === "shrunk" || item.status === "bomb";
       const statusBadge =
         item.status === "bomb" ? " [BOMB]" :
         item.status === "spinout" ? " [SPIN]" :
         item.status === "shrunk" ? " [TINY]" : "";
-      html += `
-        <div class="rival-3d-tag ${isSab ? "is-sabotaged" : ""}" style="left:${Math.round(item.x)}px;top:${Math.round(item.y)}px;">
-          <span class="paint-dot" style="background:${paint.primary}"></span>
-          <span>${escapeHtml(item.name.slice(0, 12))}${statusBadge}</span>
-        </div>
-      `;
+      const labelText = `${item.name.slice(0, 12)}${statusBadge}`;
+      const sig = `${isSab ? 1 : 0}|${paint.primary}|${labelText}`;
+      if (sig !== el._sig) {
+        el._sig = sig;
+        el.className = isSab ? "rival-3d-tag is-sabotaged" : "rival-3d-tag";
+        el._dot.style.background = paint.primary;
+        el._text.textContent = labelText;
+      }
+
+      // Sub-pixel GPU transform — zero DOM rebuilds, zero stepping!
+      el.style.transform = `translate3d(${item.x.toFixed(1)}px, ${item.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     }
+
+    for (const [id, el] of rivalLabelNodes.entries()) {
+      if (!seen.has(id)) {
+        el.remove();
+        rivalLabelNodes.delete(id);
+      }
+    }
+
     if (overtakeQuip && ts < overtakeQuipUntil) {
-      html += `<div class="overtake-quip-bubble">${escapeHtml(overtakeQuip)}!</div>`;
+      if (!overtakeBubbleEl) {
+        overtakeBubbleEl = document.createElement("div");
+        overtakeBubbleEl.className = "overtake-quip-bubble";
+        rivalLabelsLayer.appendChild(overtakeBubbleEl);
+      }
+      const nextText = `${overtakeQuip}!`;
+      if (overtakeBubbleEl.textContent !== nextText) {
+        overtakeBubbleEl.textContent = nextText;
+      }
+    } else if (overtakeBubbleEl) {
+      overtakeBubbleEl.remove();
+      overtakeBubbleEl = null;
     }
-    rivalLabelsLayer.innerHTML = html;
   }
 
   function renderResults(state) {
@@ -825,11 +1003,11 @@
 
   // ==================== 60FPS ANIMATION LOOP (HYBRID 3D + 2D FALLBACK) ====================
 
-  function render2DFallbackRace(ts, timeSec, metrics, players, meRecord) {
+  function render2DFallbackRace(ts, dt, timeSec, metrics, myDist, smoothRivals, meRecord) {
     resize2DCanvas();
     const isPlaying = currentRoom.phase === "playing";
     const speedRatio = isPlaying ? Math.max(0.08, Math.min(1.35, metrics.speedKmh / 145)) : 0;
-    trackScrollDist += speedRatio * 0.14;
+    trackScrollDist += speedRatio * dt * 8.4;
     const curve = isPlaying ? Math.sin(trackScrollDist * 0.085) * 0.72 : 0;
 
     // Show approaching 2D Mystery / Mimic cube synced to active inline timed word!
@@ -852,17 +1030,14 @@
       itemBoxes: visibleBoxes
     });
 
-    const myDist = meRecord ? meRecord.distance : metrics.distance;
     const horizonY = raceCanvas.height * 0.36;
     const roadHeight = raceCanvas.height - horizonY;
 
-    const rivalsToDraw = players
-      .filter((p) => p.id !== socket.id)
-      .map((p, idx) => {
+    const rivalsToDraw = smoothRivals
+      .map((p) => {
         const deltaMeters = p.distance - myDist;
         const pDepth = Math.max(0.14, Math.min(0.95, 0.78 - deltaMeters * 0.0028));
-        const laneSpread = idx % 2 === 0 ? -0.46 : 0.46;
-        return { player: p, pDepth, laneSpread };
+        return { player: p, pDepth, laneSpread: p.lane2D };
       })
       .sort((a, b) => a.pDepth - b.pDepth);
 
@@ -956,9 +1131,20 @@
       const meRecord = players.find((p) => p.id === socket.id);
 
       // Smooth lane steering when claiming or dodging an inline special word!
+      const isPlaying = currentRoom.phase === "playing";
       const desiredLane = ts < swerveUntil ? swerveLaneTarget : 0;
       const steerDelta = desiredLane - playerLaneX;
-      playerLaneX += steerDelta * 0.14;
+      playerLaneX += steerDelta * (1 - Math.exp(-9.0 * dt));
+
+      // Use LIVE local distance smoothed forward (never stall waiting on server round-trip echo!)
+      const localTargetDist = Math.max(metrics.distance, meRecord ? meRecord.distance : 0);
+      if (isPlaying) {
+        localVisualDist += (localTargetDist - localVisualDist) * (1 - Math.exp(-8.5 * dt));
+      } else {
+        localVisualDist = 0;
+      }
+
+      const smoothRivals = buildSmoothRivals(players, dt, ts, isPlaying);
 
       if (webglAvailable && use3DMode && race3d && !race3d.isLost()) {
         const result = race3d.renderFrame({
@@ -966,13 +1152,13 @@
           timeSec,
           overdrive: Boolean(currentRoom.overdrive),
           myKartConfig: getKartConfig(),
-          myDistance: meRecord ? meRecord.distance : metrics.distance,
-          mySpeedKmh: currentRoom.phase === "playing" ? metrics.speedKmh : 0,
+          myDistance: localVisualDist,
+          mySpeedKmh: isPlaying ? metrics.speedKmh : 0,
           myStatus: meRecord ? meRecord.status : "normal",
           mySteer: steerDelta * 1.4,
           myLaneX: playerLaneX,
-          rivals: players.filter((p) => p.id !== socket.id),
-          activeSpecial: currentRoom.phase === "playing" ? metrics.activeSpecial : null
+          rivals: smoothRivals,
+          activeSpecial: isPlaying ? metrics.activeSpecial : null
         });
 
         if (result.ok) {
@@ -982,10 +1168,10 @@
           use3DMode = false;
           webglAvailable = false;
           syncRenderModeUI();
-          render2DFallbackRace(ts, timeSec, metrics, players, meRecord);
+          render2DFallbackRace(ts, dt, timeSec, metrics, localVisualDist, smoothRivals, meRecord);
         }
       } else {
-        render2DFallbackRace(ts, timeSec, metrics, players, meRecord);
+        render2DFallbackRace(ts, dt, timeSec, metrics, localVisualDist, smoothRivals, meRecord);
       }
     }
 
@@ -1072,8 +1258,10 @@
         playerLaneX = 0;
         swerveLaneTarget = 0;
         swerveUntil = 0;
+        resetVisualRaceState();
         engine.prepareMatch(state.seed);
       }
+      syncRemoteTargets(state.players, performance.now());
       renderMiniStandings(state.players);
     } else if (state.phase === "playing") {
       showView("match");
@@ -1113,6 +1301,7 @@
     const me = players.find((p) => p.id === socket.id);
     if (me) engine.setStatus(me.status);
 
+    syncRemoteTargets(players, performance.now());
     renderMiniStandings(players);
   });
 

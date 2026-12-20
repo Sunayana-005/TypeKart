@@ -1624,7 +1624,9 @@ input[type="text"].cls-code-input:focus {
 
 .rival-3d-tag {
   position: absolute;
-  transform: translate(-50%, -100%);
+  top: 0;
+  left: 0;
+  transform: translate3d(0, 0, 0) translate(-50%, -100%);
   display: inline-flex;
   align-items: center;
   gap: 5px;

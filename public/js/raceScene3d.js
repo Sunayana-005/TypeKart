@@ -2120,18 +2120,18 @@ function createRace3D(containerEl) {
     }
     rainGeo.attributes.position.needsUpdate = true;
 
-    // Update player kart in foreground
+    // Update player kart in foreground (dt-normalized so 30/60/120Hz feel identical!)
     const targetPlayerX = THREE.MathUtils.clamp(myLaneX * 3.4, -4.4, 4.4);
-    playerRig.root.position.x = THREE.MathUtils.lerp(playerRig.root.position.x, targetPlayerX, 0.14);
+    playerRig.root.position.x = THREE.MathUtils.lerp(playerRig.root.position.x, targetPlayerX, 1 - Math.exp(-9.0 * dt));
     playerRig.root.position.z = 0;
     animateKartRig(playerRig, { speedRatio, steer: mySteer + curve * 0.3, status: myStatus, dt, timeSec });
 
     // Dynamic FOV punch & subtle shake when sabotaged
     const shake = isHit ? Math.sin(timeSec * 52) * 0.14 : 0;
     const targetFov = 58 + Math.min(18, speedRatio * 12) + (myStatus === "boost" ? 6 : 0) + (overdrive ? 4 : 0);
-    camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.08);
+    camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-5.5 * dt));
     camera.updateProjectionMatrix();
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerRig.root.position.x * 0.65, 0.1) + shake;
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerRig.root.position.x * 0.65, 1 - Math.exp(-6.5 * dt)) + shake;
     camera.position.y = 3.35 + Math.sin(timeSec * 10) * (speedRatio * 0.01) + shake * 0.4;
     camera.lookAt(playerRig.root.position.x * 0.4 + curve * 2.2, 1.8, -24);
 
@@ -2169,13 +2169,33 @@ function createRace3D(containerEl) {
     const width = renderer.domElement.clientWidth || window.innerWidth;
     const height = renderer.domElement.clientHeight || window.innerHeight;
 
+    const rivalZAlpha = 1 - Math.exp(-8.5 * dt);
+    const rivalXAlpha = 1 - Math.exp(-9.5 * dt);
+    const fallbackLanes = [-3.6, 3.6, -1.9, 1.9, -4.6, 4.6];
+
     rivals.forEach((rival, idx) => {
       const kCfg = rival.kart || { chassis: "wedge", paint: "cobalt", hat: "cone" };
+      const deltaM = (rival.distance || 0) - myDistance;
+      const targetZ = THREE.MathUtils.clamp(-deltaM * 0.24, -76, 8);
+      // Use stable overtake-proof laneX supplied by app.js (fallback to slotIndex/idx)
+      const baseLaneX = typeof rival.laneX === "number"
+        ? rival.laneX
+        : fallbackLanes[(typeof rival.slotIndex === "number" ? rival.slotIndex : idx) % fallbackLanes.length];
+      const depth = Math.max(0, -targetZ / 100);
+      const targetX = baseLaneX + curve * depth * depth * 14;
+
       const key = `${kCfg.chassis}|${kCfg.paint}|${kCfg.hat}|${modelCache.has("realCar") ? "real" : "kart"}`;
       let rig = rivalRigs.get(rival.id);
       if (!rig || rig.configKey !== key) {
+        const prevPos = rig ? rig.root.position.clone() : null;
         if (rig) scene.remove(rig.root);
         rig = createKartRig(kCfg);
+        // Spawn directly in lane (or preserve smoothed position on GLB upgrade) — never flash at (0,0,0)!
+        if (prevPos) {
+          rig.root.position.copy(prevPos);
+        } else {
+          rig.root.position.set(targetX, 0, targetZ);
+        }
         scene.add(rig.root);
         rivalRigs.set(rival.id, rig);
       }
@@ -2190,19 +2210,12 @@ function createRace3D(containerEl) {
         }
       }
 
-      const deltaM = (rival.distance || 0) - myDistance;
-      const targetZ = THREE.MathUtils.clamp(-deltaM * 0.24, -76, 8);
-      const laneOffsets = [-3.6, 3.6, -1.9, 1.9, -4.4, 4.4];
-      const baseLaneX = laneOffsets[idx % laneOffsets.length];
-      const depth = Math.max(0, -targetZ / 100);
-      const targetX = baseLaneX + curve * depth * depth * 14;
-
-      rig.root.position.z = THREE.MathUtils.lerp(rig.root.position.z, targetZ, 0.14);
-      rig.root.position.x = THREE.MathUtils.lerp(rig.root.position.x, targetX, 0.12);
-      rig.root.visible = rig.root.position.z < 5.5;
+      rig.root.position.z = THREE.MathUtils.lerp(rig.root.position.z, targetZ, rivalZAlpha);
+      rig.root.position.x = THREE.MathUtils.lerp(rig.root.position.x, targetX, rivalXAlpha);
+      rig.root.visible = rig.root.position.z < 5.2;
 
       animateKartRig(rig, {
-        speedRatio: Math.min(1.3, (rival.speedKmh || 45) / 140),
+        speedRatio: Math.min(1.3, (rival.speedKmh || 0) / 140),
         steer: curve * 0.35,
         status: rival.status || "normal",
         dt,

@@ -1000,7 +1000,7 @@
     function emitProgress(force) {
       if (!onProgressUpdate) return;
       const now = performance.now();
-      if (!force && now - lastNetworkEmitAt < 120) return;
+      if (!force && now - lastNetworkEmitAt < 95) return;
       lastNetworkEmitAt = now;
       onProgressUpdate(getMetrics(now));
     }

@@ -90,6 +90,7 @@ function sanitizeKartConfig(rawKart = {}, fallbackIndex = 0) {
 function createPlayerRecord(id, playerInfo, slotIndex, isBot = false) {
   return {
     id,
+    slotIndex,             // Stable lane slot for the entire match (never changes on overtake!)
     name: cleanNickname(playerInfo.name),
     device: playerInfo.device === "mobile" ? "mobile" : "desktop",
     kart: sanitizeKartConfig(playerInfo.kart, slotIndex),
@@ -161,6 +162,8 @@ function createRoom(io, isPrivate, hostSocketId) {
     gates: generateInlineWordStream(seed, 260).filter((t) => t.kind !== "road"),
     claimedGates: new Set(),
     players: new Map(),
+    botDistances: new Map(),
+    nextSlotIndex: 0,
     timeouts: new Set(),
     intervals: new Set(),
     failsafeTimer: null
@@ -191,7 +194,8 @@ function attachSocketToRoom(io, socket, room, playerInfo) {
     removePlayerFromRoom(io, socket, socket.data.roomId);
   }
 
-  const player = createPlayerRecord(socket.id, playerInfo, room.players.size, false);
+  const slotIndex = room.nextSlotIndex++;
+  const player = createPlayerRecord(socket.id, playerInfo, slotIndex, false);
   room.players.set(socket.id, player);
   socket.data.roomId = room.id;
   socket.join(room.id);
@@ -282,8 +286,8 @@ function spawnFallbackBotsIfSolo(room) {
     }
   ];
 
-  botProfiles.forEach((profile, index) => {
-    const bot = createPlayerRecord(profile.id, profile, room.players.size + index, true);
+  botProfiles.forEach((profile) => {
+    const bot = createPlayerRecord(profile.id, profile, room.nextSlotIndex++, true);
     bot.targetWpm = profile.targetWpm;
     room.players.set(bot.id, bot);
   });
@@ -333,12 +337,15 @@ function startMatch(io, room) {
     broadcastRoomState(io, room);
   }, overdriveDelay);
 
-  // 400ms race tick: expires temporary statuses, updates bots, broadcasts standings
+  // Coalesced 100ms (10 Hz) authoritative race tick: smooth bot motion, status expiry, & even broadcast pacing
   let tick = 0;
+  let lastTickNow = Date.now();
   scheduleRoomInterval(room, () => {
     if (!rooms.has(room.id) || room.phase !== "playing") return;
     tick++;
     const now = Date.now();
+    const dtSec = Math.min(0.25, Math.max(0.02, (now - lastTickNow) / 1000));
+    lastTickNow = now;
 
     for (const player of room.players.values()) {
       // Expire timed status effects cleanly
@@ -360,14 +367,15 @@ function startMatch(io, room) {
 
       if (!player.isBot) {
         if (now - player.lastProgressAt > 1800) {
-          player.rollingWpm = Math.max(0, Math.round(player.rollingWpm * 0.65));
+          player.rollingWpm = Math.max(0, Math.round(player.rollingWpm * 0.85));
           player.speedKmh = Math.round(player.rollingWpm * 2.2);
         }
         continue;
       }
 
-      // Lightweight bot racing simulation
-      const wobble = Math.sin(tick * 0.6 + player.targetWpm) * 9;
+      // Smooth bot racing simulation (fractional accumulator so distance never steps!)
+      const simTime = tick * 0.1;
+      const wobble = Math.sin(simTime * 1.5 + player.targetWpm) * 9;
       const slowFactor =
         player.status === "spinout" ? 0.25 :
         player.status === "shrunk" || player.status === "flat_tire" ? 0.6 : 1.0;
@@ -378,13 +386,16 @@ function startMatch(io, room) {
       player.netWpm = Math.round(player.targetWpm + wobble * 0.3);
       player.peakWpm = Math.max(player.peakWpm, liveWpm);
       player.speedKmh = Math.min(240, Math.round(liveWpm * 2.4));
-      player.accuracy = 94 + (tick % 5);
+      player.accuracy = 94 + (Math.floor(simTime) % 5);
       player.consistency = 87;
-      player.streak += 2;
-      player.distance += Math.round(liveWpm * 0.42);
+      if (tick % 4 === 0) player.streak += 2;
+      const prevExact = room.botDistances.has(player.id) ? room.botDistances.get(player.id) : player.distance;
+      const nextExact = prevExact + (liveWpm * 1.05 * dtSec);
+      room.botDistances.set(player.id, nextExact);
+      player.distance = Math.round(nextExact);
 
       // Occasionally have a bot grab an unclaimed inline special word so solo demos feel chaotic!
-      if (tick % 20 === 12) {
+      if (tick % 80 === 48) {
         const nextGate = room.gates.find((g) => !room.claimedGates.has(`${player.id}:${g.id}`));
         if (nextGate) {
           resolveGateClaim(io, room, player, nextGate);
@@ -395,9 +406,10 @@ function startMatch(io, room) {
     io.to(room.id).emit("room:players", {
       overdrive: room.overdrive,
       claimedGateIds: Array.from(room.claimedGates),
+      serverNow: now,
       players: sortPlayers(room)
     });
-  }, 400);
+  }, 100);
 
   scheduleRoomTimeout(room, () => {
     if (rooms.has(room.id) && room.phase === "playing") {
@@ -407,7 +419,9 @@ function startMatch(io, room) {
 }
 
 /**
- * Receives throttled (~120ms) typing & distance progress from a human racer.
+ * Receives throttled (~100ms) typing & distance progress from a human racer.
+ * State is written immediately and broadcast on the coalesced 100ms room tick
+ * so all devices receive a smooth, evenly-paced stream without packet storms.
  */
 function handlePlayerProgress(io, socket, data = {}) {
   const room = rooms.get(socket.data.roomId);
@@ -425,12 +439,6 @@ function handlePlayerProgress(io, socket, data = {}) {
   player.consistency = Math.max(0, Math.min(100, Math.round(Number(data.consistency) || 100)));
   player.streak = Math.max(0, Math.round(Number(data.streak) || 0));
   player.lastProgressAt = Date.now();
-
-  io.to(room.id).emit("room:players", {
-    overdrive: room.overdrive,
-    claimedGateIds: Array.from(room.claimedGates),
-    players: sortPlayers(room)
-  });
 }
 
 /**
@@ -668,6 +676,7 @@ function destroyRoom(io, roomId, reason = "self_destruct") {
   }
 
   room.players.clear();
+  room.botDistances.clear();
   room.claimedGates.clear();
   rooms.delete(roomId);
   console.log(`[SELF-DESTRUCT] Room ${roomId} wiped from RAM (${reason}) | Active rooms: ${rooms.size}`);
