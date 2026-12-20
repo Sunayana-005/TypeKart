@@ -711,14 +711,14 @@ input[type="text"]:focus {
 /* Translucent Floating Corner HUDs */
 .race-hud-top {
   position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 14px;
+  top: 16px;
+  left: 18px;
+  right: 18px;
   z-index: 16;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: 14px;
   pointer-events: none;
 }
 
@@ -726,7 +726,7 @@ input[type="text"]:focus {
 .hud-corner-right {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   pointer-events: none;
 }
 
@@ -737,62 +737,73 @@ input[type="text"]:focus {
 .hud-pill-row {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   pointer-events: auto;
 }
 
 .rank-pill {
   background: var(--marigold);
-  border: 2.5px solid var(--ink);
-  border-radius: 10px;
-  padding: 5px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 8px 18px;
   font-family: var(--font-mono);
   font-weight: 900;
-  font-size: 0.94rem;
+  font-size: 1.32rem;
   font-variant-numeric: tabular-nums;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
 }
 
 .circuit-pill {
-  background: rgba(255, 253, 247, 0.9);
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  padding: 5px 11px;
+  background: rgba(255, 253, 247, 0.94);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 8px 16px;
   font-weight: 800;
-  font-size: 0.84rem;
-  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 1.08rem;
+  box-shadow: 3px 3px 0 var(--ink);
   backdrop-filter: blur(6px);
 }
 
-.speedo-pill {
-  background: rgba(255, 253, 247, 0.92);
+.race-hud-top .tag-vermilion {
+  padding: 8px 15px;
+  border-radius: 12px;
   border: 2.5px solid var(--ink);
-  border-radius: 10px;
-  padding: 5px 11px;
+  background: var(--vermilion);
+  color: #FFFDF7;
+  font-size: 1.05rem;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.speedo-pill {
+  background: rgba(255, 253, 247, 0.94);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 7px 14px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
-  box-shadow: 3px 3px 0 var(--ink);
+  gap: 5px;
+  box-shadow: 4px 4px 0 var(--ink);
 }
 
-.speedo-pill strong { font-size: 1.05rem; }
-.speedo-pill span { font-size: 0.72rem; color: var(--ink-soft); }
+.speedo-pill strong { font-size: 1.32rem; font-weight: 900; }
+.speedo-pill span { font-size: 0.88rem; font-weight: 700; color: var(--ink-soft); }
 
 .race-clock-pill {
   background: var(--paper-card);
-  border: 2.5px solid var(--ink);
-  border-radius: 10px;
-  padding: 4px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 6px 15px;
   font-family: var(--font-mono);
-  font-size: 1.24rem;
+  font-size: 1.42rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  min-width: 68px;
+  min-width: 82px;
   text-align: center;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
 }
 
 .race-clock-pill.urgent {
@@ -804,25 +815,42 @@ input[type="text"]:focus {
   pointer-events: auto;
 }
 
+.race-hud-top .btn-chip {
+  padding: 8px 13px;
+  font-size: 0.96rem;
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.race-hud-top .btn-icon {
+  padding: 8px 11px;
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
 .mini-standings {
+  position: fixed;
+  bottom: 18px;
+  left: 18px;
+  z-index: 16;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
   pointer-events: none;
 }
 
 .mini-standing-row {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(255, 253, 247, 0.88);
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  padding: 3px 9px;
-  font-size: 0.75rem;
+  gap: 10px;
+  background: rgba(255, 253, 247, 0.93);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  padding: 7px 15px;
+  font-size: 1.04rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  box-shadow: 2px 2px 0 rgba(23, 22, 27, 0.7);
+  box-shadow: 3px 3px 0 rgba(23, 22, 27, 0.85);
   width: fit-content;
 }
 
@@ -831,10 +859,10 @@ input[type="text"]:focus {
 }
 
 .paint-dot {
-  width: 9px;
-  height: 9px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  border: 1.5px solid var(--ink);
+  border: 2px solid var(--ink);
   flex-shrink: 0;
 }
 
@@ -1263,41 +1291,50 @@ input[type="text"]:focus {
 /* ==================== VIEW 4: RESULTS & SELF-DESTRUCT ==================== */
 .results-card {
   width: 100%;
-  max-width: 780px;
-  padding: 22px;
+  max-width: 1040px;
+  padding: 32px 34px;
+  border-width: 3px;
+  border-radius: 20px;
+  box-shadow: 8px 8px 0 var(--ink);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 22px;
 }
 
 .self-destruct-bar {
   background: #FDE2DF;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 14px 18px;
 }
 
 .sd-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.86rem;
+  font-size: 1.08rem;
   font-weight: 800;
   color: var(--vermilion-dark);
-  margin-bottom: 7px;
+  margin-bottom: 9px;
+}
+
+#selfDestructSeconds {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 900;
 }
 
 .sd-title-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .sd-track {
   width: 100%;
-  height: 9px;
-  border-radius: 6px;
-  border: 2px solid var(--ink);
+  height: 13px;
+  border-radius: 8px;
+  border: 2.5px solid var(--ink);
   background: var(--paper-card);
   overflow: hidden;
 }
@@ -1312,17 +1349,24 @@ input[type="text"]:focus {
 .awards-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 16px;
 }
 
 .award-card {
   background: var(--paper-bg);
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  padding: 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 18px 16px;
+  box-shadow: 4px 4px 0 var(--ink);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
+}
+
+.award-icon svg {
+  width: 46px;
+  height: 46px;
+  display: block;
 }
 
 .award-winner { background: #FEF3C7; }
@@ -1330,14 +1374,16 @@ input[type="text"]:focus {
 
 .award-label {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--ink-soft);
+  margin-bottom: 3px;
 }
 
 .award-name {
-  font-size: 0.96rem;
-  font-weight: 800;
+  font-size: 1.24rem;
+  font-weight: 900;
+  line-height: 1.2;
 }
 
 .table-wrap { overflow-x: auto; }
@@ -1345,26 +1391,29 @@ input[type="text"]:focus {
 .results-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: 1.12rem;
   font-variant-numeric: tabular-nums;
 }
 
 .results-table th,
 .results-table td {
   text-align: left;
-  padding: 9px 8px;
-  border-bottom: 1.5px solid var(--paper-tint);
+  padding: 14px 12px;
+  border-bottom: 2px solid var(--paper-tint);
 }
 
 .results-table th {
-  font-size: 0.76rem;
+  font-size: 0.92rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--ink-muted);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .results-table td.num {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-size: 1.16rem;
+  font-weight: 800;
 }
 
 .results-table tr.is-me {
@@ -1375,11 +1424,17 @@ input[type="text"]:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+}
+
+.results-footer .btn {
+  padding: 12px 22px;
+  font-size: 1.02rem;
 }
 
 .results-note {
-  font-size: 0.8rem;
+  font-size: 0.96rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 
@@ -1471,10 +1526,35 @@ input[type="text"]:focus {
   .circuit-pill,
   .mini-standings { display: none; }
 
+  .rank-pill {
+    font-size: 1rem;
+    padding: 5px 11px;
+  }
+
+  .speedo-pill {
+    padding: 5px 9px;
+  }
+
+  .speedo-pill strong { font-size: 1.05rem; }
+
   .race-clock-pill {
-    font-size: 1.05rem;
-    padding: 4px 8px;
-    min-width: 54px;
+    font-size: 1.1rem;
+    padding: 4px 9px;
+    min-width: 56px;
+  }
+
+  .results-card {
+    padding: 18px 16px;
+    gap: 14px;
+  }
+
+  .results-table {
+    font-size: 0.94rem;
+  }
+
+  .results-table th,
+  .results-table td {
+    padding: 9px 7px;
   }
 
   /* Keep floating sentence ribbon high above phone virtual keyboard while karts stay visible */
