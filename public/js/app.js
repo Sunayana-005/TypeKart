@@ -37,6 +37,8 @@
   const homeKart3dMount = document.getElementById("homeKart3dMount");
   const homeKartCanvas = document.getElementById("homeKartCanvas");
   const homeKartCtx = homeKartCanvas.getContext("2d");
+  const homeKartPreviewBox = document.querySelector(".kart-preview-box");
+  const homeThemeToggleBtn = document.getElementById("homeThemeToggleBtn");
   const homeRenderToggleBtn = document.getElementById("homeRenderToggleBtn");
   const chassisNameLabel = document.getElementById("chassisNameLabel");
   const paintNameLabel = document.getElementById("paintNameLabel");
@@ -65,6 +67,7 @@
   const overdrivePillEl = document.getElementById("overdrivePill");
   const speedoValueEl = document.getElementById("speedoValue");
   const matchTimerEl = document.getElementById("matchTimer");
+  const matchThemeToggleBtn = document.getElementById("matchThemeToggleBtn");
   const matchRenderToggleBtn = document.getElementById("matchRenderToggleBtn");
   const muteBtn = document.getElementById("muteBtn");
   const race3dMount = document.getElementById("race3dMount");
@@ -129,8 +132,47 @@
 
   let webglAvailable = false;
   let use3DMode = false;
+  const THEME_ORDER = ["cyber", "alpine", "valley"];
+  const THEME_LABELS = {
+    cyber: { long: "Cyberpunk", short: "Cyber" },
+    alpine: { long: "Alpine GP", short: "Alpine" },
+    valley: { long: "Valley", short: "Valley" }
+  };
+  let sceneTheme = (() => {
+    try {
+      const saved = localStorage.getItem("typekart_theme");
+      return THEME_ORDER.includes(saved) ? saved : "valley";
+    } catch (_err) {
+      return "valley";
+    }
+  })();
   let garage3d = null;
   let race3d = null;
+
+  function syncThemeUI() {
+    const label = THEME_LABELS[sceneTheme] || THEME_LABELS.cyber;
+    if (homeThemeToggleBtn) {
+      homeThemeToggleBtn.textContent = label.long;
+    }
+    if (matchThemeToggleBtn) {
+      matchThemeToggleBtn.textContent = label.short;
+    }
+    if (homeKartPreviewBox) {
+      homeKartPreviewBox.classList.toggle("theme-alpine", sceneTheme === "alpine");
+      homeKartPreviewBox.classList.toggle("theme-valley", sceneTheme === "valley");
+    }
+    if (garage3d && typeof garage3d.setTheme === "function") garage3d.setTheme(sceneTheme);
+    if (race3d && typeof race3d.setTheme === "function") race3d.setTheme(sceneTheme);
+  }
+
+  function toggleSceneTheme() {
+    const idx = THEME_ORDER.indexOf(sceneTheme);
+    sceneTheme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+    try {
+      localStorage.setItem("typekart_theme", sceneTheme);
+    } catch (_err) {}
+    syncThemeUI();
+  }
 
   function syncRenderModeUI() {
     const active3D = webglAvailable && use3DMode;
@@ -162,6 +204,8 @@
         webglAvailable = false;
         use3DMode = false;
         syncRenderModeUI();
+      } else if (typeof race3d.setTheme === "function") {
+        race3d.setTheme(sceneTheme);
       }
     }
     if (race3d) race3d.resize(window.innerWidth, window.innerHeight);
@@ -185,8 +229,10 @@
         use3DMode = false;
       } else {
         garage3d.setKart(getKartConfig());
+        if (typeof garage3d.setTheme === "function") garage3d.setTheme(sceneTheme);
       }
     }
+    syncThemeUI();
     syncRenderModeUI();
   }
 
@@ -211,6 +257,16 @@
       raceCanvas.height = h;
     }
   }
+
+  if (homeThemeToggleBtn) homeThemeToggleBtn.addEventListener("click", toggleSceneTheme);
+  if (matchThemeToggleBtn) {
+    matchThemeToggleBtn.addEventListener("pointerdown", (e) => e.preventDefault());
+    matchThemeToggleBtn.addEventListener("click", () => {
+      toggleSceneTheme();
+      if (currentRoom && currentRoom.phase === "playing") engine.focusInput();
+    });
+  }
+  syncThemeUI();
 
   homeRenderToggleBtn.addEventListener("click", toggleRenderMode);
   matchRenderToggleBtn.addEventListener("pointerdown", (e) => {
