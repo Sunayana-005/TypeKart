@@ -367,6 +367,14 @@ button.cls-mini-chip:hover {
   user-select: none;
 }
 
+.cls-brand-logo {
+  display: block;
+  width: min(268px, 100%);
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgba(14, 34, 68, 0.18));
+  margin-bottom: 2px;
+}
+
 .cls-eyebrow {
   display: block;
   font-family: var(--font-mono);
@@ -956,10 +964,10 @@ input[type="text"].cls-code-input:focus {
     0 4px 8px -4px rgba(34, 72, 114, 0.26);
 }
 
-/* Top-Right Golden Beveled Auto-Start Timer Badge */
+/* Top-Right Golden Beveled Auto-Start Timer Badge (anchored to dashboard card) */
 .lobby-clock-box {
-  position: fixed;
-  top: 18px;
+  position: absolute;
+  top: -18px;
   right: 22px;
   z-index: 20;
   min-width: 112px;
@@ -1471,7 +1479,7 @@ input[type="text"].cls-code-input:focus {
   }
 
   .lobby-clock-box {
-    top: 12px;
+    top: -22px;
     right: 12px;
     min-width: 96px;
     padding: 5px 11px 7px;
@@ -2453,6 +2461,10 @@ input[type="text"].cls-code-input:focus {
     top: 12px;
     left: 12px;
     margin: 0;
+  }
+
+  .cls-brand-logo {
+    width: 170px;
   }
 
   .cls-big-num { font-size: 1.55rem; }

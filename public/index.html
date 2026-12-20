@@ -64,10 +64,7 @@
         <!-- LEFT SIDE: Motorsport Classification / Telemetry Appearance Stack (Image 2 Inspo) -->
         <aside class="cls-sidebar" aria-label="Kart appearance and garage setup">
           <div class="cls-hero-header">
-            <span class="cls-eyebrow">GARAGE / LIVE</span>
-            <div class="cls-big-rank">
-              <span class="cls-big-num">TYPE</span><span class="cls-big-denom"> / KART</span>
-            </div>
+            <img src="/images/typekart-logo.png" alt="TYPEKART" class="cls-brand-logo" />
             <div class="cls-subhead">APPEARANCE / CONFIG</div>
           </div>
 
@@ -216,25 +213,25 @@
         </svg>
       </button>
 
-      <!-- Top-right golden beveled countdown timer -->
-      <div class="lobby-clock-box">
-        <span class="clock-label">Auto-starts in</span>
-        <div class="clock-val-row">
-          <svg class="clock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="13" r="8"></circle>
-            <path d="M12 9v4l2.5 1.5"></path>
-            <path d="M9 2h6"></path>
-            <path d="M12 2v3"></path>
-          </svg>
-          <strong id="lobbyCountdown" class="clock-value">15s</strong>
-        </div>
-      </div>
-
       <!-- Hidden legacy logo slot preserved for app.js hydration -->
       <div id="lobbyLogoSlot" class="hidden"></div>
 
       <!-- Center Frosted Beveled Waiting Room Modal -->
       <section class="lobby-card">
+        <!-- Top-right golden beveled countdown timer anchored on the card corner -->
+        <div class="lobby-clock-box">
+          <span class="clock-label">Auto-starts in</span>
+          <div class="clock-val-row">
+            <svg class="clock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2.5 1.5"></path>
+              <path d="M9 2h6"></path>
+              <path d="M12 2v3"></path>
+            </svg>
+            <strong id="lobbyCountdown" class="clock-value">15s</strong>
+          </div>
+        </div>
+
         <!-- Overlapping sky-blue beveled ribbon banner -->
         <div class="lobby-ribbon-wrap">
           <div class="lobby-ribbon">
