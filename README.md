@@ -279,10 +279,10 @@ Car_game/
 ├── .gitignore                  # Excludes node_modules, .env, logs, OS metadata
 ├── .dockerignore               # Keeps Docker build context lean
 ├── Dockerfile                  # node:22-alpine production image (exposes port 3080)
-├── docker-compose.yml          # Container config with /api/status healthcheck (private LAN bind)
+├── docker-compose.yml          # Container config with /api/status healthcheck
 ├── package.json                # Dependencies & start/dev scripts (typekart v2.0.0)
 ├── package-lock.json           # Locked dependency tree
-├── server.js                   # Express server, routes, Socket.io handlers, LAN IP logger (3.4 KB)
+├── server.js                   # Express server, routes, Socket.io handlers (3.4 KB)
 ├── roomManager.js              # In-memory Map(), matchmaking, bots, gates, 120s failsafe (21.1 KB)
 ├── wordGenerator.js            # Shared Node+Browser Mulberry32 words & gate schedule (6.5 KB)
 ├── public/

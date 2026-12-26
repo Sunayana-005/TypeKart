@@ -10,7 +10,7 @@ For architecture diagrams, the full tool set, and technical details, see [README
 
 - **Node.js `18+`** (recommended: Node `20` or `22` LTS; tested on `v24.16.0`)
 - **npm** (included with Node.js)
-- Optional: **Docker & Docker Compose** (for containerized / homelab hosting)
+- Optional: **Docker & Docker Compose** (for containerized hosting)
 - A modern browser (Chrome, Edge, Firefox, Safari on desktop, Android, or iOS)
 
 Verify your versions:
@@ -45,8 +45,8 @@ When started, the server prints both URLs:
 ====================================================
   TYPEKART — 60-Second Kart Chaos Engine is LIVE!
   Local:    http://localhost:3000
-  LAN/WiFi: http://192.168.x.x:3000
-  Studio:   http://192.168.x.x:3000/assets-studio.html
+  LAN/WiFi: http://<YOUR_LAN_IP>:3000
+  Studio:   http://<YOUR_LAN_IP>:3000/assets-studio.html
   Storage:  100% In-Memory RAM (Zero DB)
 ====================================================
 ```
@@ -91,7 +91,7 @@ PORT=3055 LOBBY_MS=10000 MATCH_MS=20000 OVERDRIVE_MS=6000 RESULTS_MS=5000 node s
 ## 4. Playing Together: Laptop + Mobile Phone (Same Wi-Fi)
 
 1. Connect your **laptop** and **phone(s)** to the **same Wi-Fi network**.
-2. Start the server (`npm start`) and note the **`LAN/WiFi`** URL printed in the terminal (e.g., `http://192.168.1.42:3000`).
+2. Start the server (`npm start`) and note the **`LAN/WiFi`** URL printed in the terminal (e.g., `http://<YOUR_LAN_IP>:3000`).
 3. **Important:** Open that **`http://<LAN_IP>:3000`** address on your laptop—**not** `localhost`—so the generated QR code points to your reachable Wi-Fi IP instead of the phone's own `localhost`.
 4. Customize your kart on the Home screen and click **Create Private Room**.
 5. Scan the **QR code** on the laptop screen with any phone camera and tap the link:
@@ -120,15 +120,8 @@ PORT=3055 LOBBY_MS=10000 MATCH_MS=20000 OVERDRIVE_MS=6000 RESULTS_MS=5000 node s
 
 ## 6. Running with Docker
 
-### A. Generic Local / LAN Docker Setup
-In `docker-compose.yml`, the default port mapping binds specifically to the author's private homelab IP (`192.168.29.145:3080:3080`). On **any other machine**, change the `ports:` section in `docker-compose.yml` to:
+Build and start the container on port `3080`:
 
-```yaml
-    ports:
-      - "3080:3080"
-```
-
-Then build and start:
 ```bash
 docker compose up -d --build
 ```
@@ -144,13 +137,11 @@ Stop and remove the container:
 docker compose down
 ```
 
-### B. Private Homelab Deployment Reference
-On the private Debian homelab (`homeserver`), TYPEKART runs inside `/opt/homelab/typekart`, bound strictly to `127.0.0.1:3080` and `192.168.29.145:3080` (LAN-only, not exposed to the internet):
-- **Game URL:** `http://192.168.29.145:3080`
-- **Asset Studio:** `http://192.168.29.145:3080/assets-studio.html`
-- **Health Check:** `http://192.168.29.145:3080/api/status`
+- **Game URL:** `http://localhost:3080` (or `http://<HOST_LAN_IP>:3080` for same-Wi-Fi devices)
+- **Asset Studio:** `http://localhost:3080/assets-studio.html`
+- **Health Check:** `http://localhost:3080/api/status`
 
-> **Note:** Inside Docker, the startup log prints the container's internal bridge IP (e.g., `172.x.x.x`). Always open the **host's LAN IP** (`http://<HOST_IP>:3080`) in your browser so QR codes embed the reachable host address.
+> **Note:** Inside Docker, the startup log prints the container's internal bridge address. Open your host machine's reachable address (`http://<HOST_LAN_IP>:3080`) in your browser when inviting phones over Wi-Fi so QR codes embed the reachable host URL.
 
 ---
 
@@ -204,5 +195,4 @@ On the private Debian homelab (`homeserver`), TYPEKART runs inside `/opt/homelab
 | **Port `3000` already in use** | Run with another port: `PORT=3080 npm start` (PowerShell: `$env:PORT='3080'; npm start`). |
 | **Phone keyboard doesn't open during the race** | Tap **Tap Here to Ready Mobile Keyboard** during the countdown, or tap directly inside the road typing strip. |
 | **No sound effects** | Browsers block Web Audio until a user gesture occurs. Click any button (Play / Create / Start) first and verify the top-right mute icon is unmuted. |
-| **Docker compose fails to bind `192.168.29.145`** | That IP belongs to the author's homelab host. Edit `docker-compose.yml` `ports:` to `"3080:3080"` for your own machine. |
 | **QR code says `QR unavailable`** | Confirm `npm install` completed and `node_modules/qrcode-generator/qrcode.js` exists, then open `/vendor/qrcode.js` to verify HTTP `200`. |

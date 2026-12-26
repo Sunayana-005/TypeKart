@@ -7,8 +7,7 @@ services:
       - NODE_ENV=production
       - PORT=3080
     ports:
-      - "127.0.0.1:3080:3080"
-      - "192.168.29.145:3080:3080"
+      - "3080:3080"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3080/api/status"]
       interval: 30s
